@@ -32,6 +32,8 @@ then `scripts/new-plugin.sh <name>`, and replace the fake provider with the vend
 | `npm run pack` | packs the tarball and checks the files a consumer receives |
 | `npx plugin-kit check` | the conformance gate: T0, T1, docs, forbidden patterns, no bundled kit |
 | `npm run docs` | regenerates the generated doc sections from the manifest |
+| `python3 -m venv .venv && .venv/bin/pip install -r docs/requirements.txt` | installs the documentation site's build |
+| `.venv/bin/mkdocs build --strict` | builds the documentation site, as the `docs` job does |
 | `npm run fixtures` | rebuilds the fake provider's recorded conformance fixture |
 | `npx plugin-kit record --account <alias>` | records and redacts a conformance fixture from a real account |
 | `npx plugin-kit release <version>` | cuts a release; CI publishes it |
@@ -49,12 +51,16 @@ src/handlers/             one file per method: status, probe, events_list, list_
 src/provider/             the fake MCP provider; the only place a vendor URL is named
 src/manifest.ts           reads package.json capabilities and checks it with the contract
 src/skills.ts             reads skills/<name>/SKILL.md and registers each with ctx.skill.transform
-test/unit/                accounts, provider, handlers and manifest tests
+test/unit/                accounts, provider, handlers, manifest, notice, skills and repository-style tests
 test/conformance/         the recorded fixture replayed through the handlers
-test/host/                the contract's assertHost gate, and the real 2.4.1 host registering every skill
+test/host/                the contract's assertHost gate
 test/support/             the runtime and call a test drives a handler with
 skills/example/SKILL.md   the agent guide; its frontmatter name is the directory, and its description and body are non-empty
-docs/                     capabilities, configuration, accounts, automations, architecture, security
+docs/                     the docs site: index, getting-started/, guides/, reference/, development/ and the generated pages
+docs/index.md             what the plugin is, for whom, and where to start
+docs/capabilities.md      the generated methods, sources, actions and bus events
+mkdocs.yml                the Material site and its nav
+docs/requirements.txt     the site's pinned build, with ==
 fixtures/conformance.json the recorded conformance answers the kit replays
 scripts/build.mjs         bundles dist/index.js with esbuild
 scripts/check-pack.mjs    packs the tarball and checks its files

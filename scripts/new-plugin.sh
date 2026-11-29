@@ -57,6 +57,7 @@ const packageName = `@we-the-rebel-alliance/${name}-plugin`
 const replacements = [
   ["we-the-rebel-alliance/example-plugin", `we-the-rebel-alliance/${name}-plugin`],
   ["github:we-the-rebel-alliance/<name>-plugin#v<version>", `github:we-the-rebel-alliance/${name}-plugin#v0.0.0`],
+  ["plugin-template", `${name}-plugin`],
   ["skills/<name>", `skills/${name}`],
   ["mcp.example.test/example", `mcp.${name}.test/${name}`],
   ["example-work", `${name}-work`],
@@ -141,9 +142,8 @@ for (const path of files) {
     continue
   }
   if (text.includes("\u0000")) continue
-  let next = text
+  let next = withoutTemplate(text)
   for (const [from, to] of replacements) next = next.split(from).join(to)
-  next = withoutTemplate(next)
   if (/\btemplate\b/i.test(next)) throw new Error(`${path} still describes the template after the rename`)
   if (next === text) continue
   writes.push([path, next])

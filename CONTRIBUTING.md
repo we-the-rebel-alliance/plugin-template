@@ -27,8 +27,23 @@ npm run check
 | `plugin-kit check` | conformance T0 and T1, the doc file set, the forbidden patterns and no bundled kit |
 | `plugin-kit docs --check` | every generated doc section matches the manifest |
 
-CI runs the same steps in one job named `ci`. A second job, `install`, installs the pushed commit with OpenCode's own
-installer in an isolated HOME and proves the installed package carries `dist/index.js`.
+CI runs the same steps in a job named `check`. A second job, `install`, installs the pushed commit with OpenCode's own
+installer in an isolated HOME and proves the installed package carries `dist/index.js`. A third job, `docs`, builds the
+documentation site with `mkdocs build --strict`, and the required `ci` job passes only when all three did.
+
+## The documentation site
+
+The site is MkDocs with the Material theme. Its build is pinned in `docs/requirements.txt`.
+
+```sh
+python3 -m venv .venv
+.venv/bin/pip install -r docs/requirements.txt
+.venv/bin/mkdocs build --strict
+```
+
+A page the nav does not name is a warning, and `--strict` turns a warning into a failure, so add a new page to
+`mkdocs.yml` in the same change. Every generated doc section matches the manifest when `plugin-kit docs --check` passes;
+run `npm run docs` after a manifest change.
 
 ## The committed bundle
 
