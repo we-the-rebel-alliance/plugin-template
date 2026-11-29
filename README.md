@@ -60,8 +60,8 @@ reads the first page.
   [automations](https://we-the-rebel-alliance.github.io/plugin-template/automations/),
   [access](https://we-the-rebel-alliance.github.io/plugin-template/reference/access/),
   [errors](https://we-the-rebel-alliance.github.io/plugin-template/reference/errors/) and
-  [security](https://we-the-rebel-alliance.github.io/plugin-template/reference/security/).
-- **Development:** [architecture](https://we-the-rebel-alliance.github.io/plugin-template/development/architecture/),
+  [security](https://we-the-rebel-alliance.github.io/plugin-template/security/).
+- **Development:** [architecture](https://we-the-rebel-alliance.github.io/plugin-template/architecture/),
   [testing](https://we-the-rebel-alliance.github.io/plugin-template/development/testing/),
   [CI](https://we-the-rebel-alliance.github.io/plugin-template/development/ci/) and
   [release](https://we-the-rebel-alliance.github.io/plugin-template/development/release/).

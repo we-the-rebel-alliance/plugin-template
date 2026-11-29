@@ -106,9 +106,9 @@ nav:
       - Automations: automations.md
       - Access: reference/access.md
       - Errors: reference/errors.md
-      - Security: reference/security.md
+      - Security: security.md
   - Development:
-      - Architecture: development/architecture.md
+      - Architecture: architecture.md
       - Testing: development/testing.md
       - CI: development/ci.md
       - Release: development/release.md

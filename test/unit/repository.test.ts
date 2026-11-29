@@ -86,6 +86,9 @@ test("the docs site is Material, and every page its nav names exists", () => {
   assert.ok(pages.length >= 4, "mkdocs.yml names no getting started, guides, reference and development pages")
   for (const page of pages) assert.ok(existsSync(join(root, "docs", page)), `mkdocs.yml names docs/${page}, which does not exist`)
   assert.ok(existsSync(join(root, "docs/index.md")), "docs/index.md does not exist")
+  for (const page of ["architecture.md", "security.md"]) {
+    assert.ok(existsSync(join(root, "docs", page)), `docs/${page} is missing: the plugin standard fixes its path`)
+  }
   const requirements = read("docs/requirements.txt")
     .split("\n")
     .filter((line) => line.trim() !== "" && !line.startsWith("#"))
@@ -104,6 +107,7 @@ test("the required ci job waits for a docs job that builds the site on the publi
   )
   const needs = jobs.ci?.needs
   assert.ok(Array.isArray(needs) && needs.includes("docs"), "the ci job does not need docs")
+  assert.equal(jobs.ci?.if, "always()", "the ci job does not run when an earlier job failed")
 })
 
 test("the docs workflow deploys to Pages only from a push to master", () => {
