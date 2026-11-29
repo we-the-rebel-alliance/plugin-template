@@ -1,49 +1,70 @@
 # Example
 
-A minimal, conforming OpenCode plugin on [plugin-contract](https://github.com/we-the-rebel-alliance/plugin-contract) v0.
-It uses the `mcp` account mechanism: the vendor's MCP server holds the credentials, one server per account alias, and one
-events source reads messages from a deterministic fake provider. Replace the fake provider in `src/provider/` with the
-vendor's client, and the rest of the plugin is a connector.
+[![ci](https://github.com/we-the-rebel-alliance/plugin-template/actions/workflows/ci.yml/badge.svg)](https://github.com/we-the-rebel-alliance/plugin-template/actions/workflows/ci.yml)
+[![docs](https://img.shields.io/badge/docs-mkdocs%20material-blue.svg?logo=materialformkdocs&logoColor=white)](https://we-the-rebel-alliance.github.io/plugin-template/)
+[![licence](https://img.shields.io/badge/licence-MIT-yellow.svg)](LICENSE)
 
-This repository is a template. Copy it, run `npm ci`, then run `scripts/new-plugin.sh <name>`, and replace the
-placeholders before you install it.
+Example is a conforming OpenCode plugin on [plugin-contract](https://github.com/we-the-rebel-alliance/plugin-contract)
+v0: it reads one account's messages through an MCP server that holds the credentials, reports status and probe answers,
+and writes nothing. Every answer comes from a deterministic fake provider, so its tests and its conformance fixture run
+with no network and no sign-in.
 
-## Install
+This repository is a template. Copy it, run `npm ci`, then `scripts/new-plugin.sh <name>`, and replace the fake provider
+with the vendor's client.
 
-This template has no release tag. A copy installs from its own tag once it is released:
+## What it does
+
+- **Reads one account's messages.** `events_list` pages the `messages` source oldest first, within the channels the
+  person confirmed, and answers a cursor for what follows.
+- **Lists the channels a person can confirm.** `list_channels` names them for the source's scope, so a person grants
+  one channel and not another.
+- **Identifies an account and its scopes.** `probe` answers one alias's owner and the scopes its sign-in holds, and
+  reads no messages.
+- **Says what is running.** `status` reports the plugin's version, the OpenCode host, every alias and the one next step.
+- **Serves several aliases at once.** One MCP server per alias, each signed in separately: `example`,
+  `example-work` and `example-personal`.
+- **Gives the agent one skill.** The `example` skill says when to read, which account to pass and what each error means.
+
+## Highlights
+
+- **No runtime dependency.** The contract is bundled into the committed `dist/index.js`, so an install builds nothing.
+- **No credential in the plugin.** The vendor's MCP server holds it, and OpenCode keys OAuth per server.
+- **Three access levels.** `all`, `ask-changes` and `read-only`, wired through the contract, with no write to gate today.
+- **Untrusted by default.** Every answer is `trust: "untrusted"`, and the provider screens secrets and instruction-shaped
+  text before it delivers an event.
+- **A tested host range.** `>=2.4.1 <2.5.0`, checked before anything registers, with `HOST_UNTESTED` outside it.
+- **Generated docs.** The capability and error tables in this README come from `package.json` `capabilities`.
+- **One recorded fixture.** The conformance answers replay through the handlers, so an answer cannot drift.
+
+## 30-second start
 
 ```sh
-opencode plugin add github:we-the-rebel-alliance/<name>-plugin#v<version>
+opencode plugin add github:we-the-rebel-alliance/plugin-template
+opencode
 ```
 
-## Sign in
+On first use, ask the agent for the plugin's `status`: it names the version, the OpenCode host, the `default` alias and
+the one next step. The
+[quick start](https://we-the-rebel-alliance.github.io/plugin-template/getting-started/quick-start/) adds an alias and
+reads the first page.
 
-The vendor's MCP server holds the credentials, so OpenCode gets one MCP server per account alias:
+## Documentation
 
-| Alias | MCP server |
-|---|---|
-| `default` | `example` |
-| `work` | `example-work` |
-| `personal` | `example-personal` |
-
-Sign in to each server through OpenCode's MCP sign-in. Each alias has its own OAuth session. The template's
-`src/provider/client.ts` names a fake MCP URL; a real plugin names the vendor's server URL there instead.
-
-Configure the aliases in `opencode.json`:
-
-```json
-{ "accounts": { "work": { "region": "eu" }, "personal": { "region": "us" } } }
-```
-
-Methods that take an account accept `account: "work"` or `account: "personal"`. With two aliases and no account, a call
-is refused with `ACCOUNT_REQUIRED`.
-
-## Access
-
-`access` is `all` (the default), `ask-changes` or `read-only`. A read runs under every level. A write asks under
-`ask-changes` and is off under `read-only`; this template has no writes yet, so the three levels behave the same today.
-A write added later follows the contract's plan flow: a planning read previews `output`, `reaches`, `changes`, `cost`
-and `trust`, then a commit receives that plan as `call.plan` and writes only what the person saw.
+- **Getting started:** [installation](https://we-the-rebel-alliance.github.io/plugin-template/getting-started/installation/)
+  and [quick start](https://we-the-rebel-alliance.github.io/plugin-template/getting-started/quick-start/).
+- **Guides:** [read messages](https://we-the-rebel-alliance.github.io/plugin-template/guides/read-messages/) and
+  [replace the fake provider](https://we-the-rebel-alliance.github.io/plugin-template/guides/replace-the-provider/).
+- **Reference:** [capabilities](https://we-the-rebel-alliance.github.io/plugin-template/capabilities/),
+  [configuration](https://we-the-rebel-alliance.github.io/plugin-template/configuration/),
+  [accounts](https://we-the-rebel-alliance.github.io/plugin-template/accounts/),
+  [automations](https://we-the-rebel-alliance.github.io/plugin-template/automations/),
+  [access](https://we-the-rebel-alliance.github.io/plugin-template/reference/access/),
+  [errors](https://we-the-rebel-alliance.github.io/plugin-template/reference/errors/) and
+  [security](https://we-the-rebel-alliance.github.io/plugin-template/reference/security/).
+- **Development:** [architecture](https://we-the-rebel-alliance.github.io/plugin-template/development/architecture/),
+  [testing](https://we-the-rebel-alliance.github.io/plugin-template/development/testing/),
+  [CI](https://we-the-rebel-alliance.github.io/plugin-template/development/ci/) and
+  [release](https://we-the-rebel-alliance.github.io/plugin-template/development/release/).
 
 ## Capabilities
 
@@ -100,26 +121,42 @@ None.
 | `UNAVAILABLE` | the provider could not be reached |
 <!-- /generated:errors -->
 
-## Working on the template
+## Development
 
-- **The contract pin.** `package.json` pins the contract to
-  `github:we-the-rebel-alliance/plugin-contract#v0.0.0`. Move the pin to the contract's next release tag; never follow
-  a branch.
-- **`dist/` is committed.** `npm run bundle` writes it and a tag installs it with no build; npm refuses to prepare a git
-  dependency that declares a `build` or other lifecycle script. Run `npm run bundle` after changing `src/`, commit
-  `dist/index.js` with the change, and never edit it by hand.
-- **The layout.** `src/index.ts` is the one entry, `src/skills.ts` registers the skills, `src/accounts.ts` wires the MCP
-  servers, `src/handlers/` holds one file per method, `src/provider/` is the only place the vendor's URL is named,
-  `test/unit/`, `test/conformance/` and `test/host/` hold the tests, `skills/<name>/SKILL.md` is the agent guide, and
-  `docs/` is the documentation.
-- **Rename it.** `scripts/new-plugin.sh <name>` renames the package, the plugin id, the skill directory, the capability
-  ids and the fake hosts, then removes itself. It refuses a second run.
+Node 24 builds the plugin. `dist/index.js` is committed, because a tag installs with no build, so run `npm run bundle`
+after a source change and commit it with the change.
 
-## Docs
+```sh
+npm ci --ignore-scripts
+npm run check
+npm run test
+```
 
-- [Capabilities](docs/capabilities.md)
-- [Configuration](docs/configuration.md)
-- [Accounts](docs/accounts.md)
-- [Automations](docs/automations.md)
-- [Architecture](docs/architecture.md)
-- [Security](docs/security.md)
+`npm run check` is the gate CI runs: lint, typecheck, the bundle diff, the tests, the pack check, `plugin-kit check` and
+`plugin-kit docs --check`. `npm run test` runs the tests alone.
+
+Build the documentation site the way CI does:
+
+```sh
+python3 -m venv .venv
+.venv/bin/pip install -r docs/requirements.txt
+.venv/bin/mkdocs build --strict
+```
+
+`package.json` pins the contract to `github:we-the-rebel-alliance/plugin-contract#v0.0.0`: move the pin to the
+contract's next release tag, and never follow a branch. [CONTRIBUTING.md](CONTRIBUTING.md) has the layout, the
+conventions and the pull request rules, and [AGENTS.md](AGENTS.md) is the working guide.
+
+## Release
+
+A release is a tag. The version and the `CHANGELOG.md` section are prepared in a
+`chore(release): prepare vX.Y.Z` pull request. The lead runs `npx plugin-kit release <version>` on a `master` commit that
+CI passed, which runs the checks and cuts the tag locally, and the owner pushes the tag. `release.yml` then checks the
+tag, runs the gate, and attaches the tarball, the conformance report and `SHA256SUMS` to the
+[GitHub Release](https://github.com/we-the-rebel-alliance/plugin-template/releases). Releases are not published to npm;
+a consumer pins `github:<owner>/plugin-template#v<version>`. The steps are in
+[release](https://we-the-rebel-alliance.github.io/plugin-template/development/release/).
+
+## Licence
+
+MIT. See [LICENSE](LICENSE).

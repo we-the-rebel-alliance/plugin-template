@@ -1,9 +1,9 @@
 name: CI
 
-# Three jobs. `check` runs the whole gate, so it covers lint, typecheck, the committed bundle, tests, the pack check,
+# Four jobs. `check` runs the whole gate, so it covers lint, typecheck, the committed bundle, tests, the pack check,
 # conformance, docs drift and the forbidden scan. `install` proves the pushed commit installs as a git dependency with
-# OpenCode's own installer, in an isolated HOME. `ci` is the required check: it passes only when `check` and `install`
-# both passed.
+# OpenCode's own installer, in an isolated HOME. `docs` builds the docs site with `mkdocs build --strict`. `ci` is the
+# required check: it passes only when `check`, `install` and `docs` all passed.
 #
 # It runs locally too: npm ci --ignore-scripts && npm run check
 #
@@ -97,11 +97,24 @@ jobs:
           test -n "$entry" || { echo "the installed package $package carries no dist/index.js" >&2; exit 1; }
           echo "the installed package $package carries $entry"
 
+  # The docs site builds with the pinned tools, and `--strict` fails on a warning: a page the nav does not name, or a
+  # link that resolves nowhere, fails the required check.
+  docs:
+    name: docs
+    runs-on: boxd-public
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - run: python3 -m venv .venv && .venv/bin/pip install -r docs/requirements.txt
+      - run: .venv/bin/mkdocs build --strict
+
   # The one check the branch rule requires (`ci`): it passes only when every job above passed.
   ci:
     name: ci
     if: always()
-    needs: [check, install]
+    needs: [check, install, docs]
     runs-on: boxd-public
     timeout-minutes: 5
     steps:

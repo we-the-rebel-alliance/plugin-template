@@ -18,3 +18,11 @@
 - The fake provider orders its feed by `(occurred_at, external_id)` and keeps that pair in its cursor, so two messages
   at the same time are paged without a skip or a repeat.
 - Tests under `test/unit/`, `test/conformance/` and `test/host/`, a biome lint gate and a pack check.
+- The repository style: the README has the standard's title, what it does, highlights, 30-second start, documentation,
+  development, release and licence sections, with links that resolve and the generated capability and error tables.
+- The docs site: MkDocs on the Material theme, `docs/index.md`, getting started, guides, reference and development
+  pages, the CSS and JavaScript the theme loads, and a pinned `docs/requirements.txt`. The `docs` job builds it with
+  `mkdocs build --strict` on the public runner and the required `ci` job needs it; `docs.yml` publishes it to GitHub
+  Pages, with the deploy held to a push to master.
+- `test/unit/repository.test.ts` keeps the README, the site, the workflows and the legacy words in place, and proves a
+  renamed copy keeps them too.

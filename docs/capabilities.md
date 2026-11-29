@@ -43,4 +43,4 @@ None.
   no `changed` nudge to send. Add both together when you add a write: a planning read that previews `output`, `reaches`,
   `changes`, `cost` and `trust`, then a commit that receives `call.plan`.
 - **The provider is a fake.** Every owner, channel and message is invented and deterministic; see
-  [architecture](architecture.md).
+  [architecture](development/architecture.md).
