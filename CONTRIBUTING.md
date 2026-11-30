@@ -104,5 +104,6 @@ GitHub release with the tarball, the conformance report and `SHA256SUMS`.
 
 This repository is also the template. `scripts/new-plugin.sh <name>` renames the package, the plugin id, the skill
 directory, the capability ids and the fake hosts, rewrites the repository, homepage and bugs URLs, removes the
-template-only sections and the script itself, and refuses a second run. Replace the copyright holder in `LICENSE`, and
-adjust `.github/CODEOWNERS` only if the plugin has its own maintainer teams.
+template-only sections and the script itself, and refuses a second run. The copy inherits the docs site and the README
+skeleton; [replace the fake provider](docs/guides/replace-the-provider.md) lists the pages a connector rewrites. Replace
+the copyright holder in `LICENSE`, and adjust `.github/CODEOWNERS` only if the plugin has its own maintainer teams.
