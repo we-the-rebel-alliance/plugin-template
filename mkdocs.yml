@@ -100,6 +100,7 @@ nav:
       - Read messages: guides/read-messages.md
       - Replace the fake provider: guides/replace-the-provider.md
   - Reference:
+      - Contract: reference/contract.md
       - Capabilities: capabilities.md
       - Configuration: configuration.md
       - Accounts: accounts.md
