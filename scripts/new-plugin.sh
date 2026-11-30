@@ -32,8 +32,8 @@ script_path="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/$(basename "${BASH_SO
 root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 cd "$root"
 
-if ! grep -q '"name": "@we-the-rebel-alliance/example-plugin"' package.json; then
-  echo "new-plugin: package.json no longer names @we-the-rebel-alliance/example-plugin; this template has already been renamed." >&2
+if ! grep -q '"name": "@we-the-rebel-alliance/plugin-template"' package.json; then
+  echo "new-plugin: package.json no longer names @we-the-rebel-alliance/plugin-template; this template has already been renamed." >&2
   exit 1
 fi
 if [[ ! -d skills/example ]]; then
@@ -56,7 +56,6 @@ const packageName = `@we-the-rebel-alliance/${name}-plugin`
 
 const replacements = [
   ["the plugin repositories that start from it", "the OpenCode hosts that install it"],
-  ["we-the-rebel-alliance/example-plugin", `we-the-rebel-alliance/${name}-plugin`],
   ["github:we-the-rebel-alliance/<name>-plugin#v<version>", `github:we-the-rebel-alliance/${name}-plugin#v0.0.0`],
   ["plugin-template", `${name}-plugin`],
   ["skills/<name>", `skills/${name}`],
@@ -195,7 +194,7 @@ fi
 leftovers="$(grep -RInE \
   --exclude-dir=node_modules --exclude-dir=dist --exclude-dir=.git --exclude-dir=release \
   --exclude=package-lock.json --exclude=new-plugin.sh \
-  'we-the-rebel-alliance/example-plugin|tools\.example\.|example\.(status|probe|list_channels|messages|users|channels|events_list)|example-(work|personal)|example-<alias>|"example"|`example`|skills/example|example\.test|files\.example\.com|source of example\.|\bExample\b|template' \
+  'tools\.example\.|example\.(status|probe|list_channels|messages|users|channels|events_list)|example-(work|personal)|example-<alias>|"example"|`example`|skills/example|example\.test|files\.example\.com|source of example\.|\bExample\b|template' \
   . || true)"
 if [[ -n "$leftovers" ]]; then
   echo "new-plugin: these placeholders are left; rename them by hand:" >&2

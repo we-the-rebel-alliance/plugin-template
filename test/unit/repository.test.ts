@@ -192,7 +192,23 @@ test("no metadata file or docs page uses a legacy word", () => {
   }
 })
 
-test("a copy is renamed cleanly, site and all", (t) => {
+test("the package, the lockfile and the repository metadata name this repository", () => {
+  const pkg = JSON.parse(read("package.json")) as {
+    readonly name?: unknown
+    readonly repository?: { readonly url?: unknown }
+    readonly homepage?: unknown
+    readonly bugs?: { readonly url?: unknown }
+  }
+  assert.equal(pkg.name, "@we-the-rebel-alliance/plugin-template")
+  assert.equal(pkg.repository?.url, "git+https://github.com/we-the-rebel-alliance/plugin-template.git")
+  assert.equal(pkg.homepage, "https://github.com/we-the-rebel-alliance/plugin-template#readme")
+  assert.equal(pkg.bugs?.url, "https://github.com/we-the-rebel-alliance/plugin-template/issues")
+  const lock = JSON.parse(read("package-lock.json")) as { readonly name?: unknown; readonly packages?: Record<string, { readonly name?: unknown }> }
+  assert.equal(lock.name, pkg.name)
+  assert.equal(lock.packages?.[""]?.name, pkg.name)
+})
+
+test("a copy is renamed to @we-the-rebel-alliance/<name>-plugin, site and all", (t) => {
   const script = join(root, "scripts/new-plugin.sh")
   if (!existsSync(script)) {
     t.skip("this repository is a copy, so it has no rename step")
@@ -227,6 +243,12 @@ test("a copy is renamed cleanly, site and all", (t) => {
     assert.doesNotMatch(guide, /\bthe example\b/i, "the copy's guide still calls the plugin the example")
     const pkg = JSON.parse(readFileSync(join(directory, "package.json"), "utf8")) as { name?: unknown }
     assert.equal(pkg.name, "@we-the-rebel-alliance/acme-plugin")
+    const lock = JSON.parse(readFileSync(join(directory, "package-lock.json"), "utf8")) as {
+      readonly name?: unknown
+      readonly packages?: Record<string, { readonly name?: unknown }>
+    }
+    assert.equal(lock.name, "@we-the-rebel-alliance/acme-plugin")
+    assert.equal(lock.packages?.[""]?.name, "@we-the-rebel-alliance/acme-plugin")
   } finally {
     rmSync(directory, { recursive: true, force: true })
   }
