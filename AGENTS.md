@@ -26,7 +26,7 @@ then `scripts/new-plugin.sh <name>`, and replace the fake provider with the vend
 | Command | Does |
 |---|---|
 | `npm ci` | installs the dev tooling; there are no runtime dependencies |
-| `npm run check` | lint, typecheck, the bundle, the tests, the pack check, `plugin-kit check` and `plugin-kit docs --check` |
+| `npm run check` | lint, typecheck, the bundle, the tests, the pack check, the docs check and the conformance check |
 | `npm run bundle` | rebuilds the committed `dist/index.js` from `src/index.ts` |
 | `npm run lint` | `biome check`: the lint gate |
 | `npm run pack` | packs the tarball and checks the files a consumer receives |
@@ -66,6 +66,7 @@ scripts/build.mjs         bundles dist/index.js with esbuild
 scripts/check-pack.mjs    packs the tarball and checks its files
 scripts/record-fixture.mjs rebuilds the fake provider's recorded fixture
 scripts/new-plugin.sh     renames the template's placeholders, once, and removes itself
+scripts/check-copy.mjs    proves a renamed copy passes the conformance gate
 ```
 
 ## Rules
@@ -145,3 +146,10 @@ manifest, not the section. Hand-written text is plain English: short sentences, 
 - Naming any app in code, manifest or docs, except in an `x-<app>` key.
 - Copying contract code into this repository.
 - Pushing to `master` or merging a branch: pull requests only.
+
+## Template
+
+`npm run check` ends with `scripts/check-copy.mjs`, which copies the repository, renames the copy with
+`scripts/new-plugin.sh acme`, and runs `plugin-kit check` there. The template's own package is named for its repository,
+`@we-the-rebel-alliance/plugin-template`, while its plugin id is `example`; `plugin-contract` derives a plugin package
+from the plugin id, so the conformance gate runs on the copy, which is an `<name>-plugin`.

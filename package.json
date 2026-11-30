@@ -181,7 +181,7 @@
     "fixtures": "node scripts/record-fixture.mjs",
     "docs": "plugin-kit docs",
     "docs:check": "plugin-kit docs --check",
-    "check": "npm run lint && npm run typecheck && npm run bundle && npm run test && npm run pack && plugin-kit check && plugin-kit docs --check",
+    "check": "npm run lint && npm run typecheck && npm run bundle && npm run test && npm run pack && plugin-kit docs --check && node scripts/check-copy.mjs",
     "pack": "node scripts/check-pack.mjs"
   },
   "devDependencies": {

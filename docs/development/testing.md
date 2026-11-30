@@ -11,7 +11,7 @@ npm test
 ```
 
 `npm test` runs every file under `test/` with Node's own test runner. `npm run check` adds lint, typecheck, the bundle,
-the pack check, `plugin-kit check` and the docs check.
+the pack check, the docs check and the conformance check.
 
 ## What each test proves
 
