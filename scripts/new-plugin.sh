@@ -55,6 +55,7 @@ const title = process.env.PLUGIN_TITLE
 const packageName = `@we-the-rebel-alliance/${name}-plugin`
 
 const replacements = [
+  ["the plugin repositories that start from it", "the OpenCode hosts that install it"],
   ["we-the-rebel-alliance/example-plugin", `we-the-rebel-alliance/${name}-plugin`],
   ["github:we-the-rebel-alliance/<name>-plugin#v<version>", `github:we-the-rebel-alliance/${name}-plugin#v0.0.0`],
   ["plugin-template", `${name}-plugin`],

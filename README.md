@@ -26,6 +26,19 @@ vendor.
   `example-work` and `example-personal`.
 - **Gives the agent one skill.** The `example` skill says when to read, which account to pass and what each error means.
 
+## Contract
+
+- **For:** a conforming OpenCode plugin on plugin-contract v0, whose vendor holds the credentials in an MCP server:
+  one account per alias, one events source and no write.
+- **Not for:** a real vendor integration as shipped: the provider is fake and every answer is invented. A plugin for a
+  real service replaces `src/provider/` and lives in its own `<name>-plugin` repository.
+- **Publishes:** a GitHub Release for each `v<version>` tag with the packed plugin tarball (manifest capabilities
+  version 1, on plugin-contract v0), its `conformance.json` and `SHA256SUMS`; nothing to npm.
+- **Consumes:** `@we-the-rebel-alliance/plugin-contract` v0.0.0, pinned in `package-lock.json` at commit
+  `f7f0e011f6c036766e721ead9d4d902587e04c44`; OpenCode's `@opencode/plugin` and `@opencode/sdk` 2.4.1, pinned exactly
+  in `devDependencies`. It has no runtime dependency: the contract modules are bundled into `dist/index.js`.
+- **Run by:** the plugin repositories that start from it; `deploy` does not run it.
+
 ## Highlights
 
 - **No runtime dependency.** The contract is bundled into the committed `dist/index.js`, so an install builds nothing.
@@ -55,7 +68,8 @@ reads the first page.
   and [quick start](https://we-the-rebel-alliance.github.io/plugin-template/getting-started/quick-start/).
 - **Guides:** [read messages](https://we-the-rebel-alliance.github.io/plugin-template/guides/read-messages/) and
   [replace the fake provider](https://we-the-rebel-alliance.github.io/plugin-template/guides/replace-the-provider/).
-- **Reference:** [capabilities](https://we-the-rebel-alliance.github.io/plugin-template/capabilities/),
+- **Reference:** [contract](https://we-the-rebel-alliance.github.io/plugin-template/reference/contract/),
+  [capabilities](https://we-the-rebel-alliance.github.io/plugin-template/capabilities/),
   [configuration](https://we-the-rebel-alliance.github.io/plugin-template/configuration/),
   [accounts](https://we-the-rebel-alliance.github.io/plugin-template/accounts/),
   [automations](https://we-the-rebel-alliance.github.io/plugin-template/automations/),

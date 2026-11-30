@@ -10,7 +10,19 @@ import { parse } from "yaml"
 const root = dirname(dirname(dirname(fileURLToPath(import.meta.url))))
 
 /** The repository style's README sections, in the order it gives them. */
-const SECTIONS = ["What it does", "Highlights", "30-second start", "Documentation", "Development", "Release", "Licence"]
+const SECTIONS = [
+  "What it does",
+  "Contract",
+  "Highlights",
+  "30-second start",
+  "Documentation",
+  "Development",
+  "Release",
+  "Licence",
+]
+
+/** The contract's five lines, as the repository style names them. */
+const CONTRACT = ["For", "Not for", "Publishes", "Consumes", "Run by"]
 
 /** The standard's legacy words, as the checker matches them in prose. */
 const LEGACY: ReadonlyArray<readonly [RegExp, string]> = [
@@ -70,6 +82,19 @@ function readmeProblems(text: string): string[] {
   return problems
 }
 
+/** What a document misses of the contract's five lines, or a line that says nothing. */
+function contractProblems(text: string): string[] {
+  const body = text.replace(/```[\s\S]*?```/g, "").replace(/<!--[\s\S]*?-->/g, "")
+  const section = /^#{1,2}\s+Contract\s*$([\s\S]*?)(?=^##\s|(?![\s\S]))/m.exec(body)?.[1] ?? ""
+  const problems: string[] = []
+  for (const label of CONTRACT) {
+    const line = new RegExp(`^\\s*[-*]\\s+\\*\\*${label}:\\*\\*(.*)$`, "m").exec(section)
+    if (line === null) problems.push(`no **${label}:** line`)
+    else if ((line[1] ?? "").trim() === "") problems.push(`**${label}:** says nothing`)
+  }
+  return problems
+}
+
 interface Site {
   readonly theme?: { readonly name?: unknown }
   readonly repo_url?: unknown
@@ -103,6 +128,17 @@ test("the README has the repository style's sections, in its order", () => {
   const title = /^#\s+(.+)$/m.exec(text)?.[1]?.trim()
   assert.equal(title, "Example")
   assert.deepEqual(readmeProblems(read("README.md")), [])
+})
+
+test("the README and the docs state the contract's five lines", () => {
+  assert.deepEqual(contractProblems(read("README.md")), [], "README.md does not state the contract")
+  assert.deepEqual(contractProblems(read("docs/reference/contract.md")), [], "the contract page does not state the contract")
+  const site = parse(read("mkdocs.yml"), { logLevel: "error" }) as { nav?: unknown }
+  const entries = Array.isArray(site.nav) ? (site.nav as unknown[]) : []
+  const reference = entries
+    .filter((entry): entry is Record<string, unknown> => entry !== null && typeof entry === "object")
+    .find((entry) => "Reference" in entry)?.Reference
+  assert.ok(navPages(reference).includes("reference/contract.md"), "the Reference nav does not name reference/contract.md")
 })
 
 test("every local link in the README resolves", () => {
