@@ -9,8 +9,9 @@ v0: it reads one account's messages through an MCP server that holds the credent
 and writes nothing. Every answer comes from a deterministic fake provider, so its tests and its conformance fixture run
 with no network and no sign-in.
 
-This repository is a template. Copy it, run `npm ci`, then `scripts/new-plugin.sh <name>`, and replace the fake provider
-with the vendor's client.
+This repository is a template. Copy it, run `npm ci`, then `scripts/new-plugin.sh <name>`, which renames every
+placeholder. [Replace the fake provider](docs/guides/replace-the-provider.md) then lists the pages to rewrite for the
+vendor.
 
 ## What it does
 

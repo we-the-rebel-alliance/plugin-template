@@ -58,16 +58,51 @@ function navPages(entries: unknown, into: string[] = []): string[] {
 
 const workflow = (path: string): Workflow => parse(read(path), { logLevel: "error" }) as Workflow
 
+/** What a README misses of the standard's sections, and any that come out of order. */
+function readmeProblems(text: string): string[] {
+  const heads = [...prose(text).matchAll(/^##\s+(.+)$/gm)].map((match) => (match[1] ?? "").trim())
+  const at = SECTIONS.map((section) => heads.findIndex((head) => head.toLowerCase().startsWith(section.toLowerCase())))
+  const problems: string[] = []
+  at.forEach((position, index) => {
+    if (position === -1) problems.push(`no ## ${SECTIONS[index]} section`)
+    else if (index > 0 && position < (at[index - 1] ?? -1)) problems.push(`## ${SECTIONS[index]} comes before ## ${SECTIONS[index - 1]}`)
+  })
+  return problems
+}
+
+interface Site {
+  readonly theme?: { readonly name?: unknown }
+  readonly repo_url?: unknown
+  readonly site_url?: unknown
+  readonly edit_uri?: unknown
+  readonly nav?: unknown
+}
+
+/** What a docs site misses of the standard: its addresses, every nav page on disk and the pinned requirements. */
+function docsSiteProblems(directory: string, repository: string): string[] {
+  const site = parse(readFileSync(join(directory, "mkdocs.yml"), "utf8"), { logLevel: "error" }) as Site
+  const problems: string[] = []
+  if (site.theme?.name !== "material") problems.push("not the Material theme")
+  if (site.repo_url !== `https://github.com/we-the-rebel-alliance/${repository}`) problems.push(`repo_url is ${String(site.repo_url)}`)
+  if (site.site_url !== `https://we-the-rebel-alliance.github.io/${repository}/`) problems.push(`site_url is ${String(site.site_url)}`)
+  if (site.edit_uri !== "edit/master/docs/") problems.push(`edit_uri is ${String(site.edit_uri)}`)
+  const pages = navPages(site.nav).filter((page) => page.endsWith(".md"))
+  if (pages.length < 4) problems.push("the nav names fewer than four pages")
+  for (const page of pages) if (!existsSync(join(directory, "docs", page))) problems.push(`docs/${page} does not exist`)
+  if (!existsSync(join(directory, "docs/index.md"))) problems.push("docs/index.md does not exist")
+  const requirements = readFileSync(join(directory, "docs/requirements.txt"), "utf8")
+    .split("\n")
+    .filter((line) => line.trim() !== "" && !line.startsWith("#"))
+  if (requirements.length === 0) problems.push("docs/requirements.txt is empty")
+  for (const line of requirements) if (!line.includes("==")) problems.push(`docs/requirements.txt leaves ${line} unpinned`)
+  return problems
+}
+
 test("the README has the repository style's sections, in its order", () => {
   const text = prose(read("README.md"))
   const title = /^#\s+(.+)$/m.exec(text)?.[1]?.trim()
   assert.equal(title, "Example")
-  const heads = [...text.matchAll(/^##\s+(.+)$/gm)].map((match) => (match[1] ?? "").trim())
-  const at = SECTIONS.map((section) => heads.findIndex((head) => head.toLowerCase().startsWith(section.toLowerCase())))
-  at.forEach((position, index) => {
-    assert.notEqual(position, -1, `README.md has no ## ${SECTIONS[index]} section`)
-    if (index > 0) assert.ok(position > (at[index - 1] ?? -1), `README.md puts ## ${SECTIONS[index]} before ## ${SECTIONS[index - 1]}`)
-  })
+  assert.deepEqual(readmeProblems(read("README.md")), [])
 })
 
 test("every local link in the README resolves", () => {
@@ -80,20 +115,10 @@ test("every local link in the README resolves", () => {
 })
 
 test("the docs site is Material, and every page its nav names exists", () => {
-  const site = parse(read("mkdocs.yml"), { logLevel: "error" }) as { theme?: { name?: unknown }; nav?: unknown }
-  assert.equal(site.theme?.name, "material")
-  const pages = navPages(site.nav).filter((page) => page.endsWith(".md"))
-  assert.ok(pages.length >= 4, "mkdocs.yml names no getting started, guides, reference and development pages")
-  for (const page of pages) assert.ok(existsSync(join(root, "docs", page)), `mkdocs.yml names docs/${page}, which does not exist`)
-  assert.ok(existsSync(join(root, "docs/index.md")), "docs/index.md does not exist")
+  assert.deepEqual(docsSiteProblems(root, "plugin-template"), [])
   for (const page of ["architecture.md", "security.md"]) {
     assert.ok(existsSync(join(root, "docs", page)), `docs/${page} is missing: the plugin standard fixes its path`)
   }
-  const requirements = read("docs/requirements.txt")
-    .split("\n")
-    .filter((line) => line.trim() !== "" && !line.startsWith("#"))
-  assert.ok(requirements.length > 0, "docs/requirements.txt is empty")
-  for (const line of requirements) assert.match(line, /==/, `docs/requirements.txt leaves ${line} unpinned`)
 })
 
 test("the required ci job waits for a docs job that builds the site on the public runner", () => {
@@ -157,6 +182,10 @@ test("a copy is renamed cleanly, site and all", (t) => {
     assert.doesNotMatch(readme, new RegExp(oldName))
     assert.doesNotMatch(readme, /scripts\/new-plugin\.sh/)
     assert.match(readme, /^# Acme$/m)
+    assert.deepEqual(readmeProblems(readme), [], "the copy's README does not read to the repository style")
+    assert.deepEqual(docsSiteProblems(directory, "acme-plugin"), [], "the copy's docs site does not read to the repository style")
+    const guide = prose(readFileSync(join(directory, "docs/guides/replace-the-provider.md"), "utf8"))
+    assert.doesNotMatch(guide, /\bthe example\b/i, "the copy's guide still calls the plugin the example")
     const pkg = JSON.parse(readFileSync(join(directory, "package.json"), "utf8")) as { name?: unknown }
     assert.equal(pkg.name, "@we-the-rebel-alliance/acme-plugin")
   } finally {

@@ -107,8 +107,21 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 24
+          package-manager-cache: false
       - run: python3 -m venv .venv && .venv/bin/pip install -r docs/requirements.txt
       - run: .venv/bin/mkdocs build --strict
+      # A copy, with no edit but the placeholders `scripts/new-plugin.sh` replaces, must build its own site. A page or
+      # a link the rename breaks then fails here, before a new plugin starts from it.
+      - name: A copy's site builds with the placeholders replaced
+        run: |
+          set -euo pipefail
+          copy="$(mktemp -d)"
+          tar -C . --exclude=.git --exclude=.venv --exclude=site -cf - . | tar -C "$copy" -xf -
+          (cd "$copy" && bash scripts/new-plugin.sh acme)
+          .venv/bin/mkdocs build --strict -f "$copy/mkdocs.yml" -d "$copy/site"
 
   # The one check the branch rule requires (`ci`): it passes only when every job above passed.
   ci:

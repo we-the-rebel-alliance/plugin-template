@@ -1,7 +1,7 @@
 # Replace the fake provider
 
 The plugin has one place where a vendor is named: `src/provider/client.ts`. Everything around it is the contract's: the
-handlers, the answer checks, the error map, the docs. Replacing that file turns the example into a connector.
+handlers, the answer checks, the error map, the docs. Replacing that file turns the plugin into a connector.
 
 ## The one file
 
@@ -44,8 +44,20 @@ a workspace. A profile the vendor does not need stays empty.
 ## The docs
 
 The tables in this site and in the README are generated from the manifest. Run `npm run docs`, then `npm run check`, and
-commit the result with the change. Describe what the plugin now does in the pages a person reads: this index, the quick
-start, the guides and the security page.
+commit the result with the change.
+
+The rest of the site describes the fake provider. Rewrite it for the vendor:
+
+- `mkdocs.yml`: `site_description`, and the nav when the pages change.
+- `docs/index.md`: the subtitle, the paragraphs under it and "What it is not".
+- `docs/getting-started/`: the install commands, and the quick start's aliases and payloads.
+- `docs/guides/read-messages.md`: the fake provider's pages and cursors.
+- `docs/reference/access.md` and `docs/reference/errors.md`: the vendor's scopes and errors, where they differ.
+- `docs/security.md` and `docs/architecture.md`: what leaves the machine, and the provider's place in it.
+- `README.md`: the title, the first paragraph, the highlights and the 30-second start.
+
+The `docs` job in `ci.yml` and the `docs.yml` workflow stay as they are: `mkdocs build --strict` must pass, and the site
+publishes to the plugin's Pages.
 
 ## The whole gate
 
