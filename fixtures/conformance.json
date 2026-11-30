@@ -1,5 +1,5 @@
 {
-  "plugin": "@we-the-rebel-alliance/example-plugin",
+  "plugin": "@we-the-rebel-alliance/plugin-template",
   "accounts": {
     "real": true,
     "aliases": [
@@ -168,7 +168,7 @@
                 "reason": "instruction"
               }
             ],
-            "plugin": "@we-the-rebel-alliance/example-plugin",
+            "plugin": "@we-the-rebel-alliance/plugin-template",
             "asOf": "2026-11-25T09:00:00.000Z"
           }
         },
@@ -215,7 +215,7 @@
             "cursor": "eyJ2IjoyLCJzIjoibWVzc2FnZXMiLCJiIjoiM2M5MDNmNGE1NmU5MTU0YSIsImFmdGVyIjpbIjIwMjYtMTEtMDFUMTI6MDA6MDAuMDAwWiIsIm0tcGVyc29uYWwtMSJdfQ",
             "more": false,
             "trust": "untrusted",
-            "plugin": "@we-the-rebel-alliance/example-plugin",
+            "plugin": "@we-the-rebel-alliance/plugin-template",
             "asOf": "2026-11-25T09:00:00.000Z"
           }
         },
@@ -341,7 +341,7 @@
                 "C1"
               ]
             },
-            "plugin": "@we-the-rebel-alliance/example-plugin",
+            "plugin": "@we-the-rebel-alliance/plugin-template",
             "asOf": "2026-11-25T09:00:00.000Z"
           }
         },
@@ -364,7 +364,7 @@
             "cursor": "eyJ2IjoyLCJzIjoibWVzc2FnZXMiLCJiIjoiOWYxZDA0MzIxNGNhMTU2NCIsImFmdGVyIjpudWxsfQ",
             "more": false,
             "trust": "untrusted",
-            "plugin": "@we-the-rebel-alliance/example-plugin",
+            "plugin": "@we-the-rebel-alliance/plugin-template",
             "asOf": "2026-11-25T09:00:00.000Z"
           }
         },
@@ -412,7 +412,7 @@
             "cursor": "eyJ2IjoyLCJzIjoibWVzc2FnZXMiLCJiIjoiOWYxZDA0MzIxNGNhMTU2NCIsImFmdGVyIjpbIjIwMjYtMTEtMDVUMTI6MDA6MDAuMDAwWiIsIm0td29yay10aWUtYSJdfQ",
             "more": true,
             "trust": "untrusted",
-            "plugin": "@we-the-rebel-alliance/example-plugin",
+            "plugin": "@we-the-rebel-alliance/plugin-template",
             "asOf": "2026-11-25T09:00:00.000Z"
           }
         },
@@ -459,7 +459,7 @@
             "cursor": "eyJ2IjoyLCJzIjoibWVzc2FnZXMiLCJiIjoiOWYxZDA0MzIxNGNhMTU2NCIsImFmdGVyIjpbIjIwMjYtMTEtMDVUMTI6MDA6MDAuMDAwWiIsIm0td29yay10aWUtYiJdfQ",
             "more": false,
             "trust": "untrusted",
-            "plugin": "@we-the-rebel-alliance/example-plugin",
+            "plugin": "@we-the-rebel-alliance/plugin-template",
             "asOf": "2026-11-25T09:00:00.000Z"
           }
         },

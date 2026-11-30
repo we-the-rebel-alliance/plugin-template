@@ -1,9 +1,9 @@
 name: CI
 
 # Four jobs. `check` runs the whole gate, so it covers lint, typecheck, the committed bundle, tests, the pack check,
-# conformance, docs drift and the forbidden scan. `install` proves the pushed commit installs as a git dependency with
-# OpenCode's own installer, in an isolated HOME. `docs` builds the docs site with `mkdocs build --strict`. `ci` is the
-# required check: it passes only when `check`, `install` and `docs` all passed.
+# a copy's conformance, docs drift and the forbidden scan. `install` proves the pushed commit installs as a git
+# dependency with OpenCode's own installer, in an isolated HOME. `docs` builds the docs site with `mkdocs build
+# --strict`. `ci` is the required check: it passes only when `check`, `install` and `docs` all passed.
 #
 # It runs locally too: npm ci --ignore-scripts && npm run check
 #
@@ -46,7 +46,8 @@ jobs:
         run: npm run bundle && git diff --exit-code dist/
       - run: npm test
       - run: npm run pack
-      - run: npx plugin-kit check
+      - name: A renamed copy passes the conformance gate
+        run: node scripts/check-copy.mjs
       - run: npx plugin-kit docs --check
 
   install:
@@ -90,8 +91,8 @@ jobs:
           opencode plugin add "github:${REPO}#${HEAD_SHA}"
           package="$(node -p "require('./package.json').name")"
           case "$package" in
-            @we-the-rebel-alliance/*-plugin) ;;
-            *) echo "package.json names $package, not an @we-the-rebel-alliance/<name>-plugin" >&2; exit 1 ;;
+            @we-the-rebel-alliance/plugin-template|@we-the-rebel-alliance/*-plugin) ;;
+            *) echo "package.json names $package, not @we-the-rebel-alliance/plugin-template or an @we-the-rebel-alliance/<name>-plugin" >&2; exit 1 ;;
           esac
           entry="$(find "$HOME/.cache/opencode/npm" -path "*/node_modules/$package/dist/index.js" -print -quit)"
           test -n "$entry" || { echo "the installed package $package carries no dist/index.js" >&2; exit 1; }

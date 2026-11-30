@@ -107,3 +107,8 @@ directory, the capability ids and the fake hosts, rewrites the repository, homep
 template-only sections and the script itself, and refuses a second run. The copy inherits the docs site and the README
 skeleton; [replace the fake provider](docs/guides/replace-the-provider.md) lists the pages a connector rewrites. Replace
 the copyright holder in `LICENSE`, and adjust `.github/CODEOWNERS` only if the plugin has its own maintainer teams.
+
+`npm run check` ends with `node scripts/check-copy.mjs`: it copies the repository, runs `scripts/new-plugin.sh acme` on
+the copy, and runs `plugin-kit check` there. The template's own package is named for its repository,
+`@we-the-rebel-alliance/plugin-template`, while the plugin it demonstrates is `example`; `plugin-contract` derives a
+plugin package from the plugin id, so the conformance check runs on the copy, which is an `<name>-plugin`.

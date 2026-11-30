@@ -1,16 +1,16 @@
 {
-  "name": "@we-the-rebel-alliance/example-plugin",
+  "name": "@we-the-rebel-alliance/plugin-template",
   "version": "0.0.0",
   "description": "A minimal, conforming OpenCode plugin on plugin-contract v0: an MCP account mechanism, a fake provider, an events source and generated docs.",
   "license": "MIT",
   "type": "module",
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/we-the-rebel-alliance/example-plugin.git"
+    "url": "git+https://github.com/we-the-rebel-alliance/plugin-template.git"
   },
-  "homepage": "https://github.com/we-the-rebel-alliance/example-plugin#readme",
+  "homepage": "https://github.com/we-the-rebel-alliance/plugin-template#readme",
   "bugs": {
-    "url": "https://github.com/we-the-rebel-alliance/example-plugin/issues"
+    "url": "https://github.com/we-the-rebel-alliance/plugin-template/issues"
   },
   "engines": {
     "node": ">=24"
@@ -181,7 +181,7 @@
     "fixtures": "node scripts/record-fixture.mjs",
     "docs": "plugin-kit docs",
     "docs:check": "plugin-kit docs --check",
-    "check": "npm run lint && npm run typecheck && npm run bundle && npm run test && npm run pack && plugin-kit check && plugin-kit docs --check",
+    "check": "npm run lint && npm run typecheck && npm run bundle && npm run test && npm run pack && plugin-kit docs --check && node scripts/check-copy.mjs",
     "pack": "node scripts/check-pack.mjs"
   },
   "devDependencies": {

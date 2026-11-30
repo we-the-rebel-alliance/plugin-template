@@ -5,7 +5,7 @@ import { MAX_PAGE_BYTES, SourceError, type EventsListRequest } from "@we-the-reb
 import { createProvider, SOURCE } from "../../src/provider/client.ts"
 import { NOW } from "../support/handlers.ts"
 
-const provider = createProvider({ plugin: "example", package: "@we-the-rebel-alliance/example-plugin" })
+const provider = createProvider({ plugin: "example", package: "@we-the-rebel-alliance/plugin-template" })
 
 const request = (overrides: Partial<EventsListRequest> = {}): EventsListRequest => ({ limit: 100, ...overrides })
 
@@ -28,7 +28,7 @@ test("the work page is one account's messages, oldest first, marked untrusted", 
   const answer = page("work", request({ since: Date.parse("2026-11-01T00:00:00.000Z") }))
   assert.equal(answer.source, SOURCE)
   assert.equal(answer.account, "work")
-  assert.equal(answer.plugin, "@we-the-rebel-alliance/example-plugin")
+  assert.equal(answer.plugin, "@we-the-rebel-alliance/plugin-template")
   assert.equal(answer.owner.id, "mailto:work@example.test")
   assert.equal(answer.trust, "untrusted")
   assert.equal(answer.events.length, 5)

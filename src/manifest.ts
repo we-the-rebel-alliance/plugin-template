@@ -25,7 +25,7 @@ if (!checked.ok) {
   throw new Error(`OPTIONS_INVALID: capabilities does not validate: ${checked.problems.join("; ")}. Next step: fix capabilities in package.json.`)
 }
 
-/** The package name, such as `@we-the-rebel-alliance/example-plugin`. */
+/** The package name, such as `@we-the-rebel-alliance/plugin-template`. */
 export const packageName = file.name
 
 /** The package version, as `status` reports it. */

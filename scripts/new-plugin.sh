@@ -32,8 +32,8 @@ script_path="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/$(basename "${BASH_SO
 root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 cd "$root"
 
-if ! grep -q '"name": "@we-the-rebel-alliance/example-plugin"' package.json; then
-  echo "new-plugin: package.json no longer names @we-the-rebel-alliance/example-plugin; this template has already been renamed." >&2
+if ! grep -q '"name": "@we-the-rebel-alliance/plugin-template"' package.json; then
+  echo "new-plugin: package.json no longer names @we-the-rebel-alliance/plugin-template; this template has already been renamed." >&2
   exit 1
 fi
 if [[ ! -d skills/example ]]; then
@@ -56,7 +56,9 @@ const packageName = `@we-the-rebel-alliance/${name}-plugin`
 
 const replacements = [
   ["the plugin repositories that start from it", "the OpenCode hosts that install it"],
-  ["we-the-rebel-alliance/example-plugin", `we-the-rebel-alliance/${name}-plugin`],
+  ["node scripts/check-copy.mjs", "plugin-kit check"],
+  ["A renamed copy passes the conformance gate", "The conformance gate"],
+  ["a copy's conformance", "conformance"],
   ["github:we-the-rebel-alliance/<name>-plugin#v<version>", `github:we-the-rebel-alliance/${name}-plugin#v0.0.0`],
   ["plugin-template", `${name}-plugin`],
   ["skills/<name>", `skills/${name}`],
@@ -101,6 +103,7 @@ function withoutTemplate(text) {
   next = next.replace(/Copy it, run `npm ci`,\s*then `scripts\/new-plugin\.sh <name>`, and replace the fake provider with the vendor's client\./g, "Replace the fake provider with the vendor's client.")
   next = next.replace(/; after `scripts\/new-plugin\.sh`, it runs for you when\s+the dependencies are installed\./g, ".")
   next = next.replace(/^scripts\/new-plugin\.sh .*\n/m, "")
+  next = next.replace(/^scripts\/check-copy\.mjs .*\n/m, "")
   next = next.replace(/This template has no release tag\. A copy installs from its own tag once it is released:/g, "This plugin installs from its own release tag:")
   // A line wrap between the article and "template" must not hide the phrase from the replacements below.
   next = next.replace(/\b(The|the|This|this)[ \t]*\n[ \t]*(template)/g, "$1 $2")
@@ -116,7 +119,7 @@ function withoutTemplate(text) {
 }
 
 const skipDirs = new Set(["node_modules", "dist", ".git", "release"])
-const skipFiles = new Set(["package-lock.json", "scripts/new-plugin.sh"])
+const skipFiles = new Set(["package-lock.json", "scripts/new-plugin.sh", "scripts/check-copy.mjs"])
 const skipExtensions = new Set([".png", ".jpg", ".jpeg", ".gif", ".ico", ".webp", ".pdf", ".zip", ".gz", ".tgz", ".woff", ".woff2"])
 const files = []
 function walk(directory) {
@@ -194,8 +197,8 @@ fi
 # shellcheck disable=SC2016 # the pattern is a regex, and backticks are literal
 leftovers="$(grep -RInE \
   --exclude-dir=node_modules --exclude-dir=dist --exclude-dir=.git --exclude-dir=release \
-  --exclude=package-lock.json --exclude=new-plugin.sh \
-  'we-the-rebel-alliance/example-plugin|tools\.example\.|example\.(status|probe|list_channels|messages|users|channels|events_list)|example-(work|personal)|example-<alias>|"example"|`example`|skills/example|example\.test|files\.example\.com|source of example\.|\bExample\b|template' \
+  --exclude=package-lock.json --exclude=new-plugin.sh --exclude=check-copy.mjs \
+  'tools\.example\.|example\.(status|probe|list_channels|messages|users|channels|events_list)|example-(work|personal)|example-<alias>|"example"|`example`|skills/example|example\.test|files\.example\.com|source of example\.|\bExample\b|template' \
   . || true)"
 if [[ -n "$leftovers" ]]; then
   echo "new-plugin: these placeholders are left; rename them by hand:" >&2
@@ -209,9 +212,10 @@ if ! grep -q "\"name\": \"${package_name}\"" package.json; then
 fi
 
 rm -f -- "$script_path"
+rm -f scripts/check-copy.mjs
 
 echo "new-plugin: ${package_name}, plugin id ${name}, title ${title}, skill skills/${name}"
-echo "new-plugin: removed scripts/new-plugin.sh and the template-only sections."
+echo "new-plugin: removed scripts/new-plugin.sh, scripts/check-copy.mjs and the template-only sections."
 if [[ "$bundled" == 1 ]]; then
   echo "new-plugin: commit dist/index.js with the rename; a tag installs it with no build."
 else

@@ -10,8 +10,9 @@ and writes nothing. Every answer comes from a deterministic fake provider, so it
 with no network and no sign-in.
 
 This repository is a template. Copy it, run `npm ci`, then `scripts/new-plugin.sh <name>`, which renames every
-placeholder. [Replace the fake provider](docs/guides/replace-the-provider.md) then lists the pages to rewrite for the
-vendor.
+placeholder. The conformance gate runs on that copy, because the template's own package is named for its repository,
+not for the example plugin. [Replace the fake provider](docs/guides/replace-the-provider.md) then lists the pages to
+rewrite for the vendor.
 
 ## What it does
 

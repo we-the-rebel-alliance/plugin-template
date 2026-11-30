@@ -7,7 +7,7 @@ fork waits for approval before it runs there.
 
 | Job | Does |
 |---|---|
-| `check` | `npm ci --ignore-scripts`, then `npm run check`, which is lint, typecheck, the bundle diff, the tests, the pack check, `plugin-kit check` and the docs check |
+| `check` | `npm ci --ignore-scripts`, then `npm run check`, which is lint, typecheck, the bundle diff, the tests, the pack check, the docs check and the conformance check |
 | `install` | installs OpenCode 2.4.1 in an isolated `HOME` and the pushed commit as a plugin, then proves the package carries `dist/index.js` |
 | `docs` | builds the site with `mkdocs build --strict` |
 | `ci` | passes only when the three jobs above passed |
@@ -38,3 +38,10 @@ them to the release.
 
 `check` runs `npm run bundle && git diff --exit-code dist/`, so the committed bundle is exactly the one the sources
 produce. A source change without a fresh bundle fails there, not at install time.
+
+## Template
+
+The template's own package is named for its repository, `@we-the-rebel-alliance/plugin-template`, while its plugin id is
+`example`. `plugin-contract` derives a plugin package from the plugin id, so `npm run check` ends with
+`scripts/check-copy.mjs`: it copies the repository, renames the copy with `scripts/new-plugin.sh acme`, and runs
+`plugin-kit check` there. The copy is the `<name>-plugin` the contract checks.
