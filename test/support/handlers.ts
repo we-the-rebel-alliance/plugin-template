@@ -1,5 +1,5 @@
 /** The handlers, driven through their real entry, with a fixed clock and no host. */
-import { accountsOf } from "@we-the-rebel-alliance/plugin-contract/accounts"
+import { accountsOf, type AccountTelemetry } from "@we-the-rebel-alliance/plugin-contract/accounts"
 import type { UnguardedAgentsResult } from "@we-the-rebel-alliance/plugin-contract/access"
 import type { Bus } from "@we-the-rebel-alliance/plugin-contract/bus"
 import type { MethodCall } from "@we-the-rebel-alliance/plugin-contract/register"
@@ -12,6 +12,9 @@ export const NOW = Date.parse("2026-11-25T09:00:00.000Z")
 
 /** The options the fixture and the T1 host use: two aliases. */
 const OPTIONS = { accounts: { work: {}, personal: {} } } as const
+
+/** A recorder that writes nothing, so a test about an answer never touches the real event log. */
+const silent: AccountTelemetry = { record: () => undefined }
 
 /** A runtime with the real manifest, the fake provider and a fixed clock. */
 export function runtimeFor(options: Readonly<Record<string, unknown>> = OPTIONS, overrides: Partial<HandlerRuntime> = {}): HandlerRuntime {
@@ -26,6 +29,7 @@ export function runtimeFor(options: Readonly<Record<string, unknown>> = OPTIONS,
     provider: createProvider({ plugin: manifest.plugin.name, package: packageName }),
     clock: () => NOW,
     problems: [],
+    accountTelemetry: silent,
     ...overrides,
   }
 }

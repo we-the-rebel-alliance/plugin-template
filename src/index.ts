@@ -7,7 +7,7 @@
  * or `ctx.permission` itself.
  */
 import { Plugin } from "@opencode/plugin"
-import { accountsOf } from "@we-the-rebel-alliance/plugin-contract/accounts"
+import { accountsOf, createAccountTelemetry } from "@we-the-rebel-alliance/plugin-contract/accounts"
 import { assertHost, register } from "@we-the-rebel-alliance/plugin-contract/register"
 import { registerMcpAccounts } from "./accounts.ts"
 import { handlersFor } from "./handlers/index.ts"
@@ -38,6 +38,7 @@ export default Plugin.define({
       provider: createProvider({ plugin: manifest.plugin.name, package: packageName }),
       clock: Date.now,
       problems: accountRegistration.problems,
+      accountTelemetry: createAccountTelemetry(manifest, { version }),
     })
 
     const registration = await register(context, manifest, handlers)

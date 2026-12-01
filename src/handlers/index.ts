@@ -4,7 +4,7 @@
  * A handler says what one method looks like and does the work; `register` adds the account selector, the doors, the
  * permission assertions and the answer checks. The provider is the only layer that talks to the vendor.
  */
-import type { AccountProfile } from "@we-the-rebel-alliance/plugin-contract/accounts"
+import type { AccountProfile, AccountTelemetry } from "@we-the-rebel-alliance/plugin-contract/accounts"
 import type { Manifest } from "@we-the-rebel-alliance/plugin-contract/manifest"
 import type { HandlerTable } from "@we-the-rebel-alliance/plugin-contract/register"
 import { eventsListHandler } from "./events-list.ts"
@@ -30,6 +30,8 @@ export interface HandlerRuntime {
   readonly clock: () => number
   /** What registering the accounts could not do, for `status.nextStep`. */
   readonly problems: readonly string[]
+  /** The account events, built once in `setup` so a state that repeats writes nothing. */
+  readonly accountTelemetry: AccountTelemetry
 }
 
 /** Every method's handler. */

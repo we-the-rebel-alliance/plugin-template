@@ -35,8 +35,8 @@ rewrite for the vendor.
   real service replaces `src/provider/` and lives in its own `<name>-plugin` repository.
 - **Publishes:** a GitHub Release for each `v<version>` tag with the packed plugin tarball (manifest capabilities
   version 1, on plugin-contract v0), its `conformance.json` and `SHA256SUMS`; nothing to npm.
-- **Consumes:** `@we-the-rebel-alliance/plugin-contract` v0.0.0, pinned in `package-lock.json` at commit
-  `f7f0e011f6c036766e721ead9d4d902587e04c44`; OpenCode's `@opencode/plugin` and `@opencode/sdk` 2.4.1, pinned exactly
+- **Consumes:** `@we-the-rebel-alliance/plugin-contract` v0.1.1, pinned in `package-lock.json` at commit
+  `a6d5e94509995a05c24724564a5beebfc176fad0`; OpenCode's `@opencode/plugin` and `@opencode/sdk` 2.4.1, pinned exactly
   in `devDependencies`. It has no runtime dependency: the contract modules are bundled into `dist/index.js`.
 - **Run by:** the plugin repositories that start from it; `deploy` does not run it.
 
@@ -159,7 +159,7 @@ python3 -m venv .venv
 .venv/bin/mkdocs build --strict
 ```
 
-`package.json` pins the contract to `github:we-the-rebel-alliance/plugin-contract#v0.0.0`: move the pin to the
+`package.json` pins the contract to `github:we-the-rebel-alliance/plugin-contract#v0.1.1`: move the pin to the
 contract's next release tag, and never follow a branch. [CONTRIBUTING.md](CONTRIBUTING.md) has the layout, the
 conventions and the pull request rules, and [AGENTS.md](AGENTS.md) is the working guide.
 
