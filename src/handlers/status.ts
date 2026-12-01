@@ -2,7 +2,8 @@
  * `status`: what a person and an app read before anything else. It carries no content and no credential.
  *
  * The contract's `statusAnswer` assembles the whole answer from the manifest, the versions, the account states, the
- * problems setup recorded and `call.unguardedAgents()`. The handler keeps no state and patches no agent.
+ * problems setup recorded and `call.unguardedAgents()`. The handler keeps no state and patches no agent; the account
+ * events come from the recorder `setup` built once, so a repeated status writes nothing.
  */
 import { accountStatuses, STATUS_SCHEMA, statusAnswer, type AccountSignal } from "@we-the-rebel-alliance/plugin-contract/accounts"
 import type { MethodHandler } from "@we-the-rebel-alliance/plugin-contract/register"
@@ -18,11 +19,13 @@ export function statusHandler(runtime: HandlerRuntime): MethodHandler {
     async run(_input, call) {
       const signals: Record<string, AccountSignal> = {}
       for (const account of runtime.accounts) signals[account.alias] = { state: "ready", owner: runtime.provider.owner(account.alias) }
+      const statuses = accountStatuses(runtime.accounts, signals)
+      runtime.accountTelemetry.record(statuses)
       return statusAnswer({
         manifest: runtime.manifest,
         version: runtime.version,
         hostVersion: runtime.hostVersion,
-        accounts: accountStatuses(runtime.accounts, signals),
+        accounts: statuses,
         problems: runtime.problems,
         unguardedAgents: await call.unguardedAgents(),
       })
