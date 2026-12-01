@@ -23,7 +23,7 @@ function answerOf(value: unknown): Record<string, unknown> {
 test("status names the plugin, its host, both accounts and no unguarded agent", async () => {
   const answer = answerOf(await run(runtime, "status", {}))
   assert.equal(answer.name, "example")
-  assert.equal(answer.version, "0.0.1")
+  assert.equal(answer.version, "0.0.2")
   assert.equal(answer.state, "ready")
   assert.equal(answer.nextStep, null)
   assert.deepEqual(answer.host, { version: "2.4.1", range: ">=2.4.1 <2.5.0", tested: ["2.4.1"] })

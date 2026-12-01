@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.0.2 (2026-12-01)
+
+- The plugin runs on plugin-contract v0.1.1 and records the contract's event envelope: a ready account writes
+  `account.signed_in` once, and a repeated state writes nothing.
+- A development install resolves `cross-spawn` 7.1.2, past GHSA-ghv9-86vm-4v8m, so a vulnerable copy is no longer
+  installed.
+
 ## 0.0.1 (2026-12-01)
 
 - The Release reports the conformance of a copy renamed by `scripts/new-plugin.sh`, so `conformance.json` is a passing
