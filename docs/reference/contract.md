@@ -17,7 +17,7 @@ asks every repository to state the same five lines; this page is the full versio
 - **Publishes:** a GitHub Release for each `v<version>` tag, holding:
 
   - the packed plugin tarball, whose manifest `capabilities.version` is 1 and which is built on plugin-contract v0;
-  - `conformance.json`, the plugin-kit conformance report for that tarball;
+  - `conformance.json`, the plugin-kit conformance report for a copy renamed by `scripts/new-plugin.sh`;
   - `SHA256SUMS`, the SHA-256 digest of each file in the release.
 
   Nothing is published to npm; a consumer installs the tarball or pins the tag, as

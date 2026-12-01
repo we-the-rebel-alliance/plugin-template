@@ -169,8 +169,9 @@ A release is a tag. The version and the `CHANGELOG.md` section are prepared in a
 `chore(release): prepare vX.Y.Z` pull request. The lead runs `npx plugin-kit release <version>` on a `master` commit that
 CI passed, which runs the checks and cuts the tag locally, and the owner pushes the tag. `release.yml` then checks the
 tag, runs the gate, and attaches the tarball, the conformance report and `SHA256SUMS` to the
-[GitHub Release](https://github.com/we-the-rebel-alliance/plugin-template/releases). Releases are not published to npm;
-a consumer pins `github:<owner>/plugin-template#v<version>`. The steps are in
+[GitHub Release](https://github.com/we-the-rebel-alliance/plugin-template/releases). The report is the renamed copy's,
+because the template's own package cannot pass the contract's name rule. Releases are not published to npm; a consumer
+pins `github:<owner>/plugin-template#v<version>`. The steps are in
 [release](https://we-the-rebel-alliance.github.io/plugin-template/development/release/).
 
 ## Licence

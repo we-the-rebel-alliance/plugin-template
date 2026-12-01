@@ -59,7 +59,7 @@ const replacements = [
   ["node scripts/check-copy.mjs", "plugin-kit check"],
   ["A renamed copy passes the conformance gate", "The conformance gate"],
   ["a copy's conformance", "conformance"],
-  ["github:we-the-rebel-alliance/<name>-plugin#v<version>", `github:we-the-rebel-alliance/${name}-plugin#v0.0.0`],
+  ["github:we-the-rebel-alliance/<name>-plugin#v<version>", `github:we-the-rebel-alliance/${name}-plugin#v0.0.1`],
   ["plugin-template", `${name}-plugin`],
   ["skills/<name>", `skills/${name}`],
   ["mcp.example.test/example", `mcp.${name}.test/${name}`],
@@ -221,5 +221,5 @@ if [[ "$bundled" == 1 ]]; then
 else
   echo "new-plugin: after npm run bundle, commit dist/index.js; a tag installs it with no build."
 fi
-echo "new-plugin: date CHANGELOG.md's first heading as '## 0.0.0 (YYYY-MM-DD)' when the first release is cut."
+echo "new-plugin: date CHANGELOG.md's first heading as '## 0.0.1 (YYYY-MM-DD)' when the first release is cut."
 echo "new-plugin: replace the copyright holder in LICENSE; adjust .github/CODEOWNERS only for the plugin's own teams."
