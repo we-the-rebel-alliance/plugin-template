@@ -168,6 +168,29 @@ test("every local link in the README resolves", () => {
   }
 })
 
+/** Every plugin-contract page a Markdown file links to, as the path after `blob/<ref>/`. */
+function contractPages(file: string): string[] {
+  return [...read(file).matchAll(/https:\/\/github\.com\/we-the-rebel-alliance\/plugin-contract\/blob\/[^/\s)]+\/([^\s)#]+)/g)].map(
+    (match) => match[1] ?? "",
+  )
+}
+
+test("every link to a plugin-contract page names one under docs/reference/", () => {
+  const pages = readdirSync(join(root, "docs"), { recursive: true, encoding: "utf8" })
+    .filter((path) => path.endsWith(".md"))
+    .map((path) => `docs/${path}`)
+  const files = ["README.md", "AGENTS.md", "CONTRIBUTING.md", "SECURITY.md", "CHANGELOG.md", ...pages]
+  const links = files.flatMap((file) => contractPages(file).map((page) => ({ file, page })))
+  assert.ok(links.length > 0, "no file links to a plugin-contract page")
+  for (const { file, page } of links) {
+    assert.match(page, /^docs\/reference\/[^/]+\.md$/, `${file} links plugin-contract's ${page}, not a page under docs/reference/`)
+  }
+  const agentPages = contractPages("AGENTS.md")
+  for (const page of ["docs/reference/plugin-standard.md", "docs/reference/contract.md"]) {
+    assert.ok(agentPages.includes(page), `AGENTS.md does not link ${page}`)
+  }
+})
+
 test("the docs site is Material, and every page its nav names exists", () => {
   assert.deepEqual(docsSiteProblems(root, "plugin-template"), [])
   for (const page of ["architecture.md", "security.md"]) {
