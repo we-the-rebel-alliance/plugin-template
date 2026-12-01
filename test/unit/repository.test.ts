@@ -235,6 +235,39 @@ test("the Release's SHA256SUMS names bare files, so sha256sum -c passes on a dow
   }
 })
 
+test("the Release reports the renamed copy's conformance", () => {
+  const report = findLine(".github/workflows/release.yml", /check-copy\.mjs/)
+  assert.ok(report !== undefined, "release.yml does not run scripts/check-copy.mjs")
+  assert.equal(
+    report.line,
+    'node scripts/check-copy.mjs --json "$PWD/release/conformance.json"',
+    "release.yml does not report the renamed copy's conformance to release/conformance.json",
+  )
+  const pack = findLine(".github/workflows/release.yml", /npm pack --pack-destination release$/)
+  assert.ok(pack !== undefined, "release.yml does not pack the release")
+  assert.ok(report.at <= pack.at, "release.yml packs the release before it writes the conformance report")
+})
+
+test("check-copy --json writes the renamed copy's passing conformance report", () => {
+  const directory = mkdtempSync(join(tmpdir(), "plugin-report-"))
+  const report = join(directory, "conformance.json")
+  try {
+    execFileSync("node", ["scripts/check-copy.mjs", "--json", report], { cwd: root, stdio: "pipe" })
+    const checked = JSON.parse(readFileSync(report, "utf8")) as {
+      readonly ok?: unknown
+      readonly findings?: ReadonlyArray<{ readonly level?: unknown }>
+    }
+    assert.equal(checked.ok, true, "the copy's conformance report is not a pass")
+    assert.deepEqual(
+      (checked.findings ?? []).filter((finding) => finding.level === "error"),
+      [],
+      "the copy's conformance report carries an error",
+    )
+  } finally {
+    rmSync(directory, { recursive: true, force: true })
+  }
+})
+
 test("no metadata file or docs page uses a legacy word", () => {
   const pages = readdirSync(join(root, "docs"), { recursive: true, encoding: "utf8" })
     .filter((path) => path.endsWith(".md"))

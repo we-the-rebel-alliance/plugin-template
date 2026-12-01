@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.0.1 (2026-12-01)
+
+- The Release reports the conformance of a copy renamed by `scripts/new-plugin.sh`, so `conformance.json` is a passing
+  report instead of the template's own `names.package` failure. `scripts/check-copy.mjs --json <path>` writes it.
+- `SHA256SUMS` names each release file by its bare name, so `sha256sum -c SHA256SUMS` passes in a download folder.
+
 ## 0.0.0 (2026-11-25)
 
 - The template: `Plugin.define`, `assertHost`, one `register` call, the `mcp` account mechanism with `work` and

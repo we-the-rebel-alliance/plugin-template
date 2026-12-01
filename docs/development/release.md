@@ -33,7 +33,7 @@ Release:
 | File | Is |
 |---|---|
 | `<name>-plugin-<version>.tgz` | the packed tarball |
-| `conformance.json` | `plugin-kit check --json`, the conformance report |
+| `conformance.json` | the renamed copy's `plugin-kit check --json` report, written by `scripts/check-copy.mjs --json <path>` |
 | `SHA256SUMS` | the two files' digests, each named by its bare file name so `sha256sum -c SHA256SUMS` passes in the download folder |
 
 Releases are not published to npm. The version in the tarball's `package.json` is the tag without its `v`, and

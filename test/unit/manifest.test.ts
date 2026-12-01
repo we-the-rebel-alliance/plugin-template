@@ -10,7 +10,7 @@ import { runtimeFor } from "../support/handlers.ts"
 test("the package is named for its repository, and the manifest keeps the plugin id", () => {
   assert.equal(manifest.plugin.name, "example")
   assert.equal(packageName, "@we-the-rebel-alliance/plugin-template")
-  assert.equal(version, "0.0.0")
+  assert.equal(version, "0.0.1")
   assert.equal(checkManifest(manifest).ok, true)
   assert.match(manifestHash(manifest), /^sha256:[0-9a-f]{64}$/)
 })
