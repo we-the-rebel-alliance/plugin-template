@@ -31,9 +31,9 @@ branch builds and stops. Pages itself is a repository setting.
 ## `release.yml`
 
 A `v*` tag on a `master` commit whose CI passed creates the GitHub Release. The workflow checks that the tag names
-`package.json`'s version, runs the whole gate, packs the tarball, the conformance report and `SHA256SUMS`, checks the
-files against `SHA256SUMS`, and attaches them to the release. Each sum names its file by bare name, so the check also
-passes in a folder a person downloads.
+`package.json`'s version, runs the whole gate, writes the renamed copy's conformance report, packs the tarball and
+`SHA256SUMS`, checks the files against `SHA256SUMS`, and attaches them to the release. Each sum names its file by bare
+name, so the check also passes in a folder a person downloads.
 
 ## What the bundle proves
 
