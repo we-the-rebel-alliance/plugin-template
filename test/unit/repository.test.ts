@@ -114,10 +114,14 @@ function contractProblems(text: string): string[] {
 }
 
 interface Site {
-  readonly theme?: { readonly name?: unknown }
+  readonly theme?: { readonly name?: unknown; readonly features?: unknown }
+  readonly repo_name?: unknown
   readonly repo_url?: unknown
   readonly site_url?: unknown
   readonly edit_uri?: unknown
+  readonly strict?: unknown
+  readonly markdown_extensions?: unknown
+  readonly extra?: { readonly social?: unknown }
   readonly nav?: unknown
 }
 
@@ -126,9 +130,19 @@ function docsSiteProblems(directory: string, repository: string): string[] {
   const site = parse(readFileSync(join(directory, "mkdocs.yml"), "utf8"), { logLevel: "error" }) as Site
   const problems: string[] = []
   if (site.theme?.name !== "material") problems.push("not the Material theme")
+  if (site.repo_name !== repository) problems.push(`repo_name is ${String(site.repo_name)}`)
   if (site.repo_url !== `https://github.com/we-the-rebel-alliance/${repository}`) problems.push(`repo_url is ${String(site.repo_url)}`)
   if (site.site_url !== `https://we-the-rebel-alliance.github.io/${repository}/`) problems.push(`site_url is ${String(site.site_url)}`)
   if (site.edit_uri !== "edit/master/docs/") problems.push(`edit_uri is ${String(site.edit_uri)}`)
+  if (site.strict !== true) problems.push("strict is not true")
+  const features = Array.isArray(site.theme?.features) ? site.theme.features : []
+  if (!features.includes("toc.follow")) problems.push("the theme does not follow the table of contents")
+  const extensions = Array.isArray(site.markdown_extensions) ? site.markdown_extensions : []
+  if (!extensions.includes("tables")) problems.push("the tables extension is missing")
+  const social = Array.isArray(site.extra?.social) ? site.extra.social : []
+  const socialLink = `https://github.com/we-the-rebel-alliance/${repository}`
+  if (!social.some((entry) => typeof entry === "object" && entry !== null && (entry as { link?: unknown }).link === socialLink))
+    problems.push("extra.social does not link the repository")
   const pages = navPages(site.nav).filter((page) => page.endsWith(".md"))
   if (pages.length < 4) problems.push("the nav names fewer than four pages")
   for (const page of pages) if (!existsSync(join(directory, "docs", page))) problems.push(`docs/${page} does not exist`)
@@ -144,7 +158,12 @@ function docsSiteProblems(directory: string, repository: string): string[] {
 test("the README has the repository style's sections, in its order", () => {
   const text = prose(read("README.md"))
   const title = /^#\s+(.+)$/m.exec(text)?.[1]?.trim()
-  assert.equal(title, "Example")
+  assert.equal(title, "plugin-template")
+  assert.match(
+    read("README.md"),
+    /img\.shields\.io\/github\/v\/release\/we-the-rebel-alliance\/plugin-template/,
+    "the README has no latest-release badge",
+  )
   assert.deepEqual(readmeProblems(read("README.md")), [])
 })
 
@@ -179,7 +198,7 @@ test("every link to a plugin-contract page names one under docs/reference/", () 
   const pages = readdirSync(join(root, "docs"), { recursive: true, encoding: "utf8" })
     .filter((path) => path.endsWith(".md"))
     .map((path) => `docs/${path}`)
-  const files = ["README.md", "AGENTS.md", "CONTRIBUTING.md", "SECURITY.md", "CHANGELOG.md", ...pages]
+  const files = ["README.md", "AGENTS.md", "CONTRIBUTING.md", "CHANGELOG.md", ...pages]
   const links = files.flatMap((file) => contractPages(file).map((page) => ({ file, page })))
   assert.ok(links.length > 0, "no file links to a plugin-contract page")
   for (const { file, page } of links) {
@@ -198,6 +217,25 @@ test("the docs site is Material, and every page its nav names exists", () => {
   }
 })
 
+test("the org's defaults are not copied into this repository", () => {
+  for (const path of [
+    ".github/PULL_REQUEST_TEMPLATE.md",
+    ".github/ISSUE_TEMPLATE/bug.yml",
+    ".github/ISSUE_TEMPLATE/feature.yml",
+    "SECURITY.md",
+  ]) {
+    assert.ok(!existsSync(join(root, path)), `${path} duplicates a default owned by .github`)
+  }
+})
+
+test("the contract page documents the copy's conformance check", () => {
+  assert.match(
+    read("docs/reference/contract.md"),
+    /scripts\/check-copy\.mjs/,
+    "docs/reference/contract.md does not name the copy's conformance check",
+  )
+})
+
 test("the required ci job waits for a docs job that builds the site on the public runner", () => {
   const jobs = workflow(".github/workflows/ci.yml").jobs ?? {}
   const docs = jobs.docs
@@ -209,7 +247,25 @@ test("the required ci job waits for a docs job that builds the site on the publi
   )
   const needs = jobs.ci?.needs
   assert.ok(Array.isArray(needs) && needs.includes("docs"), "the ci job does not need docs")
+  assert.ok(Array.isArray(needs) && needs.includes("actionlint"), "the ci job does not need actionlint")
   assert.equal(jobs.ci?.if, "always()", "the ci job does not run when an earlier job failed")
+  const actionlint = jobs.actionlint
+  assert.ok(actionlint !== undefined, "ci.yml has no actionlint job")
+  assert.equal(actionlint["runs-on"], "boxd-public")
+})
+
+test("the workflows join the merge queue, cancel stale runs and carry no ssh workaround", () => {
+  const ci = read(".github/workflows/ci.yml")
+  assert.match(ci, /^ {2}merge_group:$/m, "ci.yml does not trigger on merge_group")
+  assert.match(ci, /group: ci-\$\{\{ github\.workflow \}\}-\$\{\{ github\.ref \}\}/, "ci.yml has the wrong concurrency group")
+  assert.match(
+    ci,
+    /cancel-in-progress: \$\{\{ github\.ref != 'refs\/heads\/master' \}\}/,
+    "ci.yml cancels a master run",
+  )
+  for (const file of [".github/workflows/ci.yml", ".github/workflows/release.yml"]) {
+    assert.doesNotMatch(read(file), /insteadOf/, `${file} still rewrites the contract's ssh URL`)
+  }
 })
 
 test("the docs workflow deploys to Pages only from a push to master", () => {
@@ -227,7 +283,7 @@ test("the Release's SHA256SUMS names bare files, so sha256sum -c passes on a dow
   assert.ok(write !== undefined, "release.yml writes no SHA256SUMS")
   assert.equal(
     write.line,
-    "(cd release && sha256sum ./*.tgz ./conformance.json > SHA256SUMS)",
+    "(cd release && sha256sum -- *.tgz conformance.json > SHA256SUMS)",
     "release.yml writes SHA256SUMS with a folder in each name",
   )
   const check = findLine(".github/workflows/release.yml", /sha256sum -c SHA256SUMS\)?$/)
@@ -246,7 +302,7 @@ test("the Release's SHA256SUMS names bare files, so sha256sum -c passes on a dow
     assert.equal(sums.length, 2, "SHA256SUMS does not name both release files")
     for (const line of sums) {
       const name = line.split(/\s+/).slice(1).join(" ")
-      assert.match(name, /^\.\/[^/]+$/, `SHA256SUMS names ${name}, not a file beside it`)
+      assert.match(name, /^[^/]+$/, `SHA256SUMS names ${name}, not a bare file beside it`)
     }
     for (const file of ["example-0.0.0.tgz", "conformance.json", "SHA256SUMS"]) {
       copyFileSync(join(directory, "release", file), join(download, file))
@@ -295,7 +351,7 @@ test("no metadata file or docs page uses a legacy word", () => {
   const pages = readdirSync(join(root, "docs"), { recursive: true, encoding: "utf8" })
     .filter((path) => path.endsWith(".md"))
     .map((path) => `docs/${path}`)
-  const files = ["README.md", "mkdocs.yml", "AGENTS.md", "CONTRIBUTING.md", "SECURITY.md", "package.json", ...pages]
+  const files = ["README.md", "mkdocs.yml", "AGENTS.md", "CONTRIBUTING.md", "package.json", ...pages]
   for (const file of files) {
     const text = prose(read(file))
     for (const [pattern, what] of LEGACY) assert.doesNotMatch(text, pattern, `${file} still uses ${what}`)
@@ -305,17 +361,38 @@ test("no metadata file or docs page uses a legacy word", () => {
 test("the package, the lockfile and the repository metadata name this repository", () => {
   const pkg = JSON.parse(read("package.json")) as {
     readonly name?: unknown
+    readonly private?: unknown
+    readonly description?: unknown
     readonly repository?: { readonly url?: unknown }
     readonly homepage?: unknown
     readonly bugs?: { readonly url?: unknown }
+    readonly devDependencies?: Record<string, unknown>
   }
   assert.equal(pkg.name, "@we-the-rebel-alliance/plugin-template")
+  assert.equal(pkg.private, true, "package.json is not private")
+  assert.equal(typeof pkg.description, "string")
+  assert.ok(String(pkg.description).length <= 120, "the description is longer than 120 characters")
+  assert.doesNotMatch(String(pkg.description), /\.$/, "the description ends with a full stop")
   assert.equal(pkg.repository?.url, "git+https://github.com/we-the-rebel-alliance/plugin-template.git")
   assert.equal(pkg.homepage, "https://github.com/we-the-rebel-alliance/plugin-template#readme")
   assert.equal(pkg.bugs?.url, "https://github.com/we-the-rebel-alliance/plugin-template/issues")
-  const lock = JSON.parse(read("package-lock.json")) as { readonly name?: unknown; readonly packages?: Record<string, { readonly name?: unknown }> }
+  assert.equal(
+    pkg.devDependencies?.["@we-the-rebel-alliance/plugin-contract"],
+    "git+https://github.com/we-the-rebel-alliance/plugin-contract.git#v0.1.1",
+    "the contract is not pinned over https",
+  )
+  const lock = JSON.parse(read("package-lock.json")) as {
+    readonly name?: unknown
+    readonly packages?: Record<string, { readonly name?: unknown; readonly resolved?: unknown }>
+  }
   assert.equal(lock.name, pkg.name)
   assert.equal(lock.packages?.[""]?.name, pkg.name)
+  assert.match(
+    String(lock.packages?.["node_modules/@we-the-rebel-alliance/plugin-contract"]?.resolved),
+    /^git\+https:\/\/github\.com\/we-the-rebel-alliance\/plugin-contract\.git#/,
+    "the lockfile does not resolve the contract over https",
+  )
+  assert.doesNotMatch(read("package-lock.json"), /git\+ssh:/, "the lockfile records an ssh URL")
 })
 
 test("a copy is renamed to @we-the-rebel-alliance/<name>-plugin, site and all", (t) => {

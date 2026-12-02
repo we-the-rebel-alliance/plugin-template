@@ -62,11 +62,12 @@ is not inlined, or when a licence text is not verbatim. Add the block when you a
 
 ## The contract pin
 
-`package.json` pins the contract to `github:we-the-rebel-alliance/plugin-contract#v0.1.1`. Move the pin to the
-contract's next release tag; never follow a branch. Never copy a contract module into this repository.
+`package.json` pins the contract to
+`git+https://github.com/we-the-rebel-alliance/plugin-contract.git#v0.1.1`. Move the pin to the contract's next release
+tag; never follow a branch. Never copy a contract module into this repository.
 
 The committed `package-lock.json` records the contract's repository over `git+https`, so a fresh `npm ci` needs no SSH
-key. Keep it that way; CI also rewrites an `ssh://git@github.com/` URL to HTTPS for an older lockfile.
+key. Keep it that way: npm may rewrite the resolved URL to `git+ssh`, so check the lockfile before a commit.
 
 ## Pull requests
 

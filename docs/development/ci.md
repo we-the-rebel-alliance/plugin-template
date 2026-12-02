@@ -10,10 +10,13 @@ fork waits for approval before it runs there.
 | `check` | `npm ci --ignore-scripts`, then `npm run check`, which is lint, typecheck, the bundle diff, the tests, the pack check, the docs check and the conformance check |
 | `install` | installs OpenCode 2.4.1 in an isolated `HOME` and the pushed commit as a plugin, then proves the package carries `dist/index.js` |
 | `docs` | builds the site with `mkdocs build --strict` |
-| `ci` | passes only when the three jobs above passed |
+| `actionlint` | checks every workflow, with the org's runner labels named in `.github/actionlint.yaml` |
+| `ci` | passes only when the four jobs above passed |
 
 `ci` is the one check the branch rule requires. It carries `if: always()` and fails when any job in its `needs` did not
-succeed, so a red `docs` job fails the required check and not only a side workflow.
+succeed, so a red `docs` job fails the required check and not only a side workflow. The workflow also runs on
+`merge_group`, so a merge queue waits for the same gate, and its concurrency group cancels a superseded pull request
+run but never a push to `master`.
 
 ## `docs.yml`
 
