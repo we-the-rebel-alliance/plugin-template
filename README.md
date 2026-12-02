@@ -1,7 +1,8 @@
-# Example
+# plugin-template
 
 [![ci](https://github.com/we-the-rebel-alliance/plugin-template/actions/workflows/ci.yml/badge.svg)](https://github.com/we-the-rebel-alliance/plugin-template/actions/workflows/ci.yml)
 [![docs](https://img.shields.io/badge/docs-mkdocs%20material-blue.svg?logo=materialformkdocs&logoColor=white)](https://we-the-rebel-alliance.github.io/plugin-template/)
+[![release](https://img.shields.io/github/v/release/we-the-rebel-alliance/plugin-template?label=release&logo=github)](https://github.com/we-the-rebel-alliance/plugin-template/releases/latest)
 [![licence](https://img.shields.io/badge/licence-MIT-yellow.svg)](LICENSE)
 
 Example is a conforming OpenCode plugin on [plugin-contract](https://github.com/we-the-rebel-alliance/plugin-contract)
@@ -159,9 +160,10 @@ python3 -m venv .venv
 .venv/bin/mkdocs build --strict
 ```
 
-`package.json` pins the contract to `github:we-the-rebel-alliance/plugin-contract#v0.1.1`: move the pin to the
-contract's next release tag, and never follow a branch. [CONTRIBUTING.md](CONTRIBUTING.md) has the layout, the
-conventions and the pull request rules, and [AGENTS.md](AGENTS.md) is the working guide.
+`package.json` pins the contract to
+`git+https://github.com/we-the-rebel-alliance/plugin-contract.git#v0.1.1`: move the pin to the contract's next release
+tag, and never follow a branch. [CONTRIBUTING.md](CONTRIBUTING.md) has the layout, the conventions and the pull request
+rules, and [AGENTS.md](AGENTS.md) is the working guide.
 
 ## Release
 

@@ -24,6 +24,10 @@ asks every repository to state the same five lines; this page is the full versio
   `github:we-the-rebel-alliance/plugin-template#v<version>` does. The docs site is published separately to GitHub Pages
   from `master`, not as a release artefact.
 
+  `conformance.json` is the report for a copy renamed by `scripts/new-plugin.sh <name>`, written by
+  `node scripts/check-copy.mjs --json <path>`. The template's own package is named for this repository, so it cannot
+  pass the contract's `<name>-plugin` rule itself; the copy proves that a plugin made from it does.
+
 - **Consumes:** from other repositories:
 
   - `@we-the-rebel-alliance/plugin-contract` v0.1.1, pinned in `package-lock.json` to commit

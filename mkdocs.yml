@@ -2,8 +2,9 @@ site_name: plugin-template
 site_description: "A conforming OpenCode plugin skeleton: an MCP account mechanism, one events source and a fake provider"
 site_url: https://we-the-rebel-alliance.github.io/plugin-template/
 repo_url: https://github.com/we-the-rebel-alliance/plugin-template
-repo_name: we-the-rebel-alliance/plugin-template
+repo_name: plugin-template
 edit_uri: edit/master/docs/
+strict: true
 
 theme:
   name: material
@@ -35,6 +36,7 @@ theme:
     - content.code.copy
     - content.code.annotate
     - content.tabs.link
+    - toc.follow
   icon:
     repo: fontawesome/brands/github
   font:
@@ -82,6 +84,9 @@ markdown_extensions:
   - pymdownx.tilde
 
 extra:
+  social:
+    - icon: fontawesome/brands/github
+      link: https://github.com/we-the-rebel-alliance/plugin-template
   generator: false
 
 extra_css:

@@ -60,6 +60,7 @@ const replacements = [
   ["A renamed copy passes the conformance gate", "The conformance gate"],
   ["a copy's conformance", "conformance"],
   ["github:we-the-rebel-alliance/<name>-plugin#v<version>", `github:we-the-rebel-alliance/${name}-plugin#v0.0.1`],
+  ["# plugin-template", `# ${title}`],
   ["plugin-template", `${name}-plugin`],
   ["skills/<name>", `skills/${name}`],
   ["mcp.example.test/example", `mcp.${name}.test/${name}`],
