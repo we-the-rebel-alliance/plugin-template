@@ -34,11 +34,9 @@ branch builds and stops. Pages itself is a repository setting.
 
 ## `release.yml`
 
-A `v*` tag on a `master` commit whose CI passed creates the GitHub Release. The workflow calls the organisation's
-reusable plugin release at a pinned full commit, with `runner: boxd-public` and `contents: write` on the calling job.
-That workflow checks the tag against `master` and `package.json`, takes plugin-kit's conformance report, packs the
-package, writes bare-filename `SHA256SUMS`, checks the files against it and creates the non-draft Release. Nothing is
-published to npm.
+A `v*` tag on a `master` commit whose CI passed creates the GitHub Release. The workflow checks that the tag names
+`package.json`'s version, runs the gate, writes the renamed copy's conformance report, packs the package, writes
+bare-filename `SHA256SUMS`, checks the files against it and creates the non-draft Release. Nothing is published to npm.
 
 ## What the bundle proves
 
@@ -52,6 +50,7 @@ The template's own package is named for its repository, `@we-the-rebel-alliance/
 `scripts/check-copy.mjs`: it copies the repository, renames the copy with `scripts/new-plugin.sh acme`, and runs
 `plugin-kit check` there. The copy is the `<name>-plugin` the contract checks.
 
-That same name rule is why the reusable release's conformance step cannot pass on this repository as itself yet: contract
-section 3 derives `@we-the-rebel-alliance/<plugin>-plugin`, and no plugin id turns that into the repository's own name.
-The issue is listed as waiting in the pull request that added the reusable call.
+That same name rule is why the release job is this repository's own and not the organisation's reusable plugin release
+yet: the reusable workflow runs `plugin-kit check` on the tagged tree, which exits 1 here on `names.package`. A copy
+passes, so `release.yml` keeps writing the copy's report. The workflow moves to the reusable one once the contract's
+name rule admits this repository.

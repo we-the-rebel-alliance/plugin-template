@@ -4,6 +4,7 @@ import { SourceError } from "@we-the-rebel-alliance/plugin-contract/events"
 import { findSource } from "@we-the-rebel-alliance/plugin-contract/manifest"
 import { acceptAnswer } from "@we-the-rebel-alliance/plugin-contract/read"
 import { manifest, sourceId } from "../../src/manifest.ts"
+import { SEND_OUTPUT } from "../../src/handlers/send.ts"
 import { recordingBus, run, runtimeFor } from "../support/handlers.ts"
 
 const runtime = runtimeFor()
@@ -113,16 +114,33 @@ test("send_message commits the planned message, emits changed and refuses a fore
   const answered = answerOf(
     await run(runtime, "send_message", { planId: "plan_test" }, "work", { ok: true, agents: [] }, { plan, bus }),
   )
-  assert.equal(answered.account, "work")
-  assert.equal(answered.channel, "C2")
-  assert.equal(answered.text, "A committed message.")
+  // The pair `act` checks: the action's output, and trust. The message's fields are inside `output`.
+  assert.deepEqual(Object.keys(answered).sort(), ["output", "trust"])
   assert.equal(answered.trust, "untrusted")
-  assert.match(String(answered.message_id), /^m-work-sent-1$/)
+  const output = answerOf(answered.output)
+  assert.equal(output.account, "work")
+  assert.equal(output.channel, "C2")
+  assert.equal(output.text, "A committed message.")
+  assert.equal(output.trust, "untrusted")
+  assert.match(String(output.message_id), /^m-work-sent-1$/)
   assert.deepEqual(emitted, [{ event: "changed", data: { capability: "example.messages", account: "work", reason: "send_message" } }])
   // The commit is a real write: the next page carries the message it posted.
   const page = answerOf(await run(runtime, "events_list", { source: "messages", since: "2026-11-01T00:00:00.000Z" }))
   const ids = (page.events as ReadonlyArray<{ readonly external_id: string }>).map((event) => event.external_id)
   assert.ok(ids.includes("m-work-sent-1"))
+})
+
+test("a commit answers exactly the action's output and trust, as act checks it", async () => {
+  // The action's declared output is what `act` checks the commit's `output` against; the commit's own schema is the
+  // pair `{ output, trust }`. Keeping them in step is the difference between a working commit and SCHEMA_VIOLATION.
+  const action = manifest.actions.find((item) => item.id === "example.messages.send")
+  assert.ok(action !== undefined)
+  const shape = SEND_OUTPUT as { readonly properties?: Record<string, unknown>; readonly required?: readonly string[] }
+  assert.deepEqual([...(shape.required ?? [])].sort(), ["output", "trust"])
+  assert.deepEqual(shape.properties?.output, action.output, "the commit's output schema is not the action's output")
+  const plan = answerOf(await run(runtime, "plan_send", { channel: "C1", text: "Checked pair." }))
+  const answered = answerOf(await run(runtime, "send_message", { planId: "plan_test" }, "work", { ok: true, agents: [] }, { plan }))
+  assert.deepEqual(Object.keys(answered).sort(), ["output", "trust"])
 })
 
 test("send_message refuses a plan it did not write", async () => {

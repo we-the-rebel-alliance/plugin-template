@@ -2,14 +2,15 @@
 
 ## 0.0.0 (2026-12-06)
 
-The template ships one declared action, self-hosted typefaces, the organisation's reusable release and version 0.0.0.
+The template ships one declared action, self-hosted typefaces and version 0.0.0.
 
 - **One real action:** `example.messages.send` is declared in `capabilities.actions` with `effect: "notify"`, a titled
   input JSON Schema and a `plan_send` preview that writes nothing, then a `send_message` commit that takes only the
   plan id, posts exactly the previewed words, emits `changed` and answers `trust: "untrusted"`. The conformance fixture
   records the preview, the commit and the five grant cases the contract's verifier is proved with.
-- **Bare-filename `SHA256SUMS`** comes from the organisation's reusable plugin release; `release.yml` calls it at a
-  pinned full commit with `runner: boxd-public` and `contents: write`, and no hand-written release job remains.
+- **Bare-filename `SHA256SUMS`:** `release.yml` writes it from inside `release/`, so every line names a bare file, and
+  checks it with `sha256sum -c` before the Release. The job stays the repository's own until the contract's package-name
+  rule lets `plugin-kit check` pass on this tree, which is when it can move to the organisation's reusable release.
 - **Zero npm:** the package stays `"private": true`, and nothing publishes it.
 - **Zero brand words:** no runtime file names a product of ours, and `scripts/brand-guard.mjs` proves it, with a
   `--self-test` and an empty `scripts/brand-allowlist.json`. `.plugin-kit/forbidden-allow` holds no exception.

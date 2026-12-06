@@ -8,8 +8,9 @@
 | `ask-changes` | yes | asks the person first |
 | `read-only` | yes | no |
 
-Example has one write, `send_message`. Under `all` it runs; under `ask-changes` the person confirms the plan first;
-under `read-only` it is refused with `PERMISSION_DENIED`. Every read runs at all three levels.
+Example has one write, `send_message`, and it declares `effect: "ask"`. That narrows every level: under `all` and under
+`ask-changes` the person confirms the plan before the commit runs, and under `read-only` the commit is refused with
+`PERMISSION_DENIED`. Every read runs at all three levels.
 
 ## How the write asks
 

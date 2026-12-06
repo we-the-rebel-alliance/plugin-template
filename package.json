@@ -235,7 +235,7 @@
             "message_id": {
               "type": "string",
               "title": "Message id",
-              "description": "The id of the message the provider created."
+              "description": "The id of the message the provider created; only a commit can answer it."
             },
             "text": {
               "type": "string",

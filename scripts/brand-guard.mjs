@@ -142,27 +142,42 @@ function runtimeFiles(scanRoot) {
   return found.sort()
 }
 
-/** Every name a file carries, in its path and in its code. */
-function findings(scanRoot, allowed = new Map()) {
+/**
+ * Every name a file carries, in its path and in its code, before the allowlist subtracts anything.
+ *
+ * The allowlist is subtracted by `unpermitted`, never here: a caller that needs to know which names a file really
+ * carries (the stale-entry check) must see them all, or a name an allowlist permits would look absent.
+ */
+function presence(scanRoot) {
   const found = []
   for (const path of runtimeFiles(scanRoot)) {
-    const permit = allowed.get(path) ?? new Set()
-    for (const { name } of PATTERNS) {
-      if (namePattern(name).test(path) && !permit.has(name.toLowerCase())) found.push({ path, name, where: "its path" })
-    }
     const text = readFileSync(join(scanRoot, path), "utf8")
-    if (text.includes("\u0000")) continue
-    withoutComments(path, text)
-      .split("\n")
-      .forEach((line, index) => {
-        for (const { name } of PATTERNS) {
-          if (namePattern(name).test(line) && !permit.has(name.toLowerCase())) {
-            found.push({ path, name, where: `line ${index + 1}` })
-          }
-        }
+    const lines = text.includes("\u0000") ? [] : withoutComments(path, text).split("\n")
+    for (const { name } of PATTERNS) {
+      const lower = name.toLowerCase()
+      if (namePattern(name).test(path)) found.push({ path, name: lower, where: "its path" })
+      lines.forEach((line, index) => {
+        if (namePattern(name).test(line)) found.push({ path, name: lower, where: `line ${index + 1}` })
       })
+    }
   }
   return found
+}
+
+/** The names a file carries, whatever the allowlist permits: the set a stale entry is judged against. */
+function carried(found) {
+  const byPath = new Map()
+  for (const item of found) {
+    const names = byPath.get(item.path) ?? new Set()
+    names.add(item.name)
+    byPath.set(item.path, names)
+  }
+  return byPath
+}
+
+/** The names the tree carries that the allowlist does not permit: the findings a reader acts on. */
+function unpermitted(found, allowed) {
+  return found.filter((item) => !(allowed.get(item.path) ?? new Set()).has(item.name))
 }
 
 /** Whether a release is at or before a tree's own version. */
@@ -223,17 +238,24 @@ function allowlist(text, version) {
   return { allowed, problems }
 }
 
-/** What the allowlist names but the tree no longer carries: a file that is gone, or a name it no longer writes. */
-function staleEntries(allowed, files, found) {
+/**
+ * What the allowlist names but the tree no longer carries: a file that is gone, or a name that file no longer writes.
+ *
+ * Each allowed name is judged on its own against every name the file really carries, so an active entry passes even
+ * while another entry on the same file has gone stale.
+ */
+function staleEntries(allowed, files, present) {
   const problems = []
-  const carried = new Set(found.map((item) => item.path))
+  const written = carried(present)
   for (const [path, names] of allowed) {
     if (!files.includes(path)) {
       problems.push(`scripts/brand-allowlist.json: \`${path}\` is named, but the tree has no such runtime file`)
       continue
     }
-    if (!carried.has(path)) {
-      for (const name of names) problems.push(`scripts/brand-allowlist.json: \`${path}\` allows \`${name}\`, which the file no longer writes`)
+    for (const name of names) {
+      if (!(written.get(path) ?? new Set()).has(name)) {
+        problems.push(`scripts/brand-allowlist.json: \`${path}\` allows \`${name}\`, which the file no longer writes`)
+      }
     }
   }
   return problems
@@ -249,38 +271,68 @@ function report(found, problems) {
   return total
 }
 
-/** Prove the guard: a planted name fails, a stale allowlist entry fails, and a clean file passes. */
+/**
+ * Prove the guard: a planted name fails, a name in a comment passes, an active allowlist entry passes, a stale one
+ * fails, and a clean file passes.
+ */
 function selfTest() {
   const base = join(root, ".brand-guard-self-test")
   const src = join(base, "src")
+  const permit = (allowed) => allowlist(JSON.stringify({ allowed: { task: allowed }, removeIn: { task: "9.9.9" } }), "0.0.0").allowed
   let failures = 0
   try {
     mkdirSync(src, { recursive: true })
     writeFileSync(join(src, "clean.ts"), "export const note = 'a clean line'\n")
-    if (findings(base).length !== 0) {
+    if (unpermitted(presence(base), new Map()).length !== 0) {
       console.error("brand-guard --self-test: a clean file was reported")
       failures += 1
     }
     for (const name of NAMES) {
       writeFileSync(join(src, "planted.ts"), `export const name = "${name}"\n`)
-      if (!findings(base).some((item) => item.path === "src/planted.ts")) {
+      if (!unpermitted(presence(base), new Map()).some((item) => item.path === "src/planted.ts")) {
         console.error(`brand-guard --self-test: the planted fragment ${name} was not caught`)
         failures += 1
       }
     }
     rmSync(join(src, "planted.ts"))
     writeFileSync(join(src, "commented.ts"), `// a comment about ${NAMES[0]} is not a name the product carries\nexport const note = 1\n`)
-    if (findings(base).length !== 0) {
+    if (unpermitted(presence(base), new Map()).length !== 0) {
       console.error("brand-guard --self-test: a name in a comment was reported")
       failures += 1
     }
-    const stale = allowlist(JSON.stringify({ allowed: { task: { "src/clean.ts": [NAMES[1]] } }, removeIn: { task: "9.9.9" } }), "0.0.0")
-    const staleProblems = staleEntries(stale.allowed, runtimeFiles(base), findings(base, stale.allowed))
-    if (staleProblems.length === 0) {
-      console.error("brand-guard --self-test: a stale allowlist entry was not caught")
+
+    // An active entry: the file carries the name the allowlist permits, so nothing is reported and nothing is stale.
+    writeFileSync(join(src, "permitted.ts"), `export const name = "${NAMES[1]}"\n`)
+    const active = permit({ "src/permitted.ts": [NAMES[1]] })
+    const activeFound = unpermitted(presence(base), active)
+    if (activeFound.length !== 0) {
+      console.error("brand-guard --self-test: a permitted name was still reported")
       failures += 1
     }
-    if (failures === 0) console.log("brand-guard --self-test: planted names are caught, a comment passes, a stale entry fails, and a clean file passes")
+    if (staleEntries(active, runtimeFiles(base), presence(base)).length !== 0) {
+      console.error("brand-guard --self-test: an active allowlist entry was reported stale")
+      failures += 1
+    }
+
+    // A stale entry beside an active one: the permitted name stays, the gone one fails.
+    const mixed = permit({ "src/permitted.ts": [NAMES[1], NAMES[2]] })
+    const mixedStale = staleEntries(mixed, runtimeFiles(base), presence(base))
+    if (mixedStale.length !== 1 || !mixedStale[0].includes(NAMES[2])) {
+      console.error("brand-guard --self-test: a stale entry beside an active one was not caught on its own")
+      failures += 1
+    }
+
+    // A file that is gone entirely.
+    const gone = permit({ "src/absent.ts": [NAMES[0]] })
+    if (staleEntries(gone, runtimeFiles(base), presence(base)).length !== 1) {
+      console.error("brand-guard --self-test: an entry for a missing file was not caught")
+      failures += 1
+    }
+    rmSync(join(src, "permitted.ts"))
+
+    if (failures === 0) {
+      console.log("brand-guard --self-test: planted names are caught, a comment passes, an active entry passes, a stale entry fails, and a clean file passes")
+    }
   } finally {
     rmSync(base, { recursive: true, force: true })
   }
@@ -301,9 +353,9 @@ function main() {
     // No allowlist: the guard allows nothing, which is the goal.
   }
   const { allowed, problems } = allowlist(text, version)
-  const files = runtimeFiles(root)
-  const found = findings(root, allowed)
-  problems.push(...staleEntries(allowed, files, found))
+  const present = presence(root)
+  const found = unpermitted(present, allowed)
+  problems.push(...staleEntries(allowed, runtimeFiles(root), present))
   process.exitCode = report(found, problems) === 0 ? 0 : 1
 }
 

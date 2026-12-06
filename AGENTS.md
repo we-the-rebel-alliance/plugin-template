@@ -47,9 +47,10 @@ other lifecycle script. Run `npm run bundle` after changing `src/` and commit `d
 ```
 src/index.ts              Plugin.define({ id, setup }), the host gate, the skills, the accounts and the registrations
 src/accounts.ts           the mcp mechanism: one server per alias, through the contract's accounts module
-src/handlers/             one file per method: status, probe, events_list, list_channels
+src/handlers/             one file per method: status, probe, events_list, list_channels, plan_send and send_message (send.ts)
 src/provider/             the fake MCP provider; the only place a vendor URL is named
 src/manifest.ts           reads package.json capabilities and checks it with the contract
+src/grants.ts             the host's published action key and the durable single-use ledger `register` verifies with
 src/skills.ts             reads skills/<name>/SKILL.md and registers each with ctx.skill.transform
 test/unit/                accounts, provider, handlers, manifest, notice, skills and repository-style tests
 test/conformance/         the recorded fixture replayed through the handlers
@@ -103,9 +104,13 @@ scripts/check-copy.mjs    proves a renamed copy passes the conformance gate
 - **Reuse the output schemas.** `STATUS_SCHEMA` from `accounts` is the `status` answer; `EVENTS_LIST_INPUT_SCHEMA`,
   `PAGE_SCHEMA`, `PROBE_SCHEMA` and `LIST_OPTIONS_SCHEMA` from `events` are the events source's input and answers.
   Copying those shapes into the plugin is drift.
+- **Wire the grant verifier.** `setup` passes `grantWiring(context, packageName)` to `register` as its fourth argument.
+  A host that publishes its Ed25519 action key and keeps durable storage gets a verifier, so a commit runs with the
+  grant a person's confirmation signs; a host that publishes neither gets no verifier, and every non-read method stays
+  behind a permission ask. A missing verifier never widens what the plugin accepts.
 - **Emit through `call.bus`.** `register` builds the typed writer from its one RPC registration, returns it as
-  `registration.bus` and gives every handler call `call.bus`. This template declares no events, so it emits nothing; a
-  write added later emits `changed` there. Never call `ctx.rpc.register` yourself.
+  `registration.bus` and gives every handler call `call.bus`. This template declares `changed` and `send_message` emits
+  it, so every app re-reads the feed after the commit. Never call `ctx.rpc.register` yourself.
 - **Preview what the commit writes.** Put everything the commit will write into `output`, `reaches`, `changes`, `cost`
   and `trust`; private plan data is only for what the preview cannot show, and the commit must not trust a value the
   person did not see.
@@ -130,8 +135,11 @@ runs without an answered ask or a valid grant.
 - `test/unit/handlers.test.ts` drives every handler and checks the answers with the contract's own consumer check.
 - `test/unit/manifest.test.ts` proves the package name, the aliases and that the handler table matches `methods`.
 - `test/conformance/fixture.test.ts` replays `fixtures/conformance.json` through the handlers, so a changed answer fails
-  the test instead of drifting from the recording. `npm run fixtures` rebuilds the fake provider's recording; a real
-  provider replaces it and the script with `npx plugin-kit record`.
+  the test instead of drifting from the recording. It replays the action's recorded preview through `plan_send` and its
+  commit through `send_message`, against the plan the preview answers. `npm run fixtures` rebuilds the fake provider's
+  recording; a real provider replaces it and the script with `npx plugin-kit record`.
+- `test/host/act.test.ts` drives the action end to end: `act` previews through the real `register`, writes nothing, the
+  host signs a grant, the commit runs and answers `{ output, trust }`, and the next page reads the message it posted.
 - `test/host/host.test.ts` proves the contract's `assertHost` gate: a supported host starts, an unsupported one refuses
   with `HOST_UNTESTED`, and `allowUntestedHost` starts it.
 

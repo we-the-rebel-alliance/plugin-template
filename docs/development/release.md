@@ -27,25 +27,23 @@ nothing. The owner pushes the tag; an agent never pushes one.
 
 ## What the tag publishes
 
-`release.yml` calls the organisation's reusable plugin release at a pinned full commit, with `runner: boxd-public` and
-`contents: write` on the calling job. That workflow checks that the tag is on the default branch and names
-`package.json`'s version, takes plugin-kit's conformance report, packs the package, writes `SHA256SUMS`, checks the files
-against it and creates the non-draft GitHub Release:
+`release.yml` checks that the tag names `package.json`'s version and that the gate passes, then attaches to the GitHub
+Release:
 
 | File | Is |
 |---|---|
 | `<name>-plugin-<version>.tgz` | the packed tarball |
-| `conformance.json` | `plugin-kit check --json` over the tagged tree |
+| `conformance.json` | the renamed copy's `plugin-kit check --json` report, written by `scripts/check-copy.mjs --json <path>` |
 | `SHA256SUMS` | the two files' digests, each named by its bare file name so `sha256sum -c SHA256SUMS` passes in the download folder |
 
 Releases are not published to npm. The version in the tarball's `package.json` is the tag without its `v`, and
 `package.json` is the one a consumer reads. Releases are unsigned by default (decision 0034): no signing key is needed,
 and `sha256sum -c SHA256SUMS` is the check a person runs.
 
-## The template waits on one name rule
+## Why the job is not the reusable one yet
 
-The reusable workflow runs `plugin-kit check` on the tagged tree. On this repository that step reports `names.package`,
-because contract section 3 derives `@we-the-rebel-alliance/<plugin>-plugin` from `capabilities.plugin.name` and the
-repository's own package is `@we-the-rebel-alliance/plugin-template`. A copy passes, which is why `npm run check` ends
-with `scripts/check-copy.mjs`. The fix is the owner's to name; the pull request that added the reusable call lists it as
-waiting.
+The organisation's reusable plugin release runs `plugin-kit check` on the tagged tree. On this repository that exits 1
+with `names.package`, because contract section 3 derives `@we-the-rebel-alliance/<plugin>-plugin` from
+`capabilities.plugin.name` and no plugin id turns that into `@we-the-rebel-alliance/plugin-template`. A renamed copy
+passes, so the job writes the copy's report and the tag publishes. It moves to the reusable workflow once the contract's
+name rule admits this repository.

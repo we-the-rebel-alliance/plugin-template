@@ -56,6 +56,7 @@ const preview = {
   cost: planned.cost,
   trust: planned.trust,
 }
+// The commit answers `{ output, trust }`: what `act` checks, and what the action's own output describes.
 const commit = await run(runtime, "send_message", { planId: "plan_fixture_send_1" }, account, { ok: true, agents: [] }, { plan: planned })
 
 // The grants the action's host signs: one that verifies, and the four refusals #40 asks every adopter to prove.

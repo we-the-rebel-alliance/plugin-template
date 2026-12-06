@@ -48,8 +48,8 @@ rewrite for the vendor.
 
 - **No runtime dependency.** The contract is bundled into the committed `dist/index.js`, so an install builds nothing.
 - **No credential in the plugin.** The vendor's MCP server holds it, and OpenCode keys OAuth per server.
-- **Three access levels.** `all`, `ask-changes` and `read-only`, wired through the contract: `ask-changes` asks before
-  the send, and `read-only` refuses it.
+- **Three access levels.** `all`, `ask-changes` and `read-only`, wired through the contract. The one write declares
+  `effect: "ask"`, so a person confirms it under `all` and under `ask-changes`; `read-only` refuses it.
 - **Untrusted by default.** Every answer is `trust: "untrusted"`, and the provider screens secrets and instruction-shaped
   text before it delivers an event.
 - **A tested host range.** `>=2.4.1 <2.5.0`, checked before anything registers, with `HOST_UNTESTED` outside it.
@@ -178,9 +178,9 @@ rules, and [AGENTS.md](AGENTS.md) is the working guide.
 
 A release is a tag. The version and the `CHANGELOG.md` section are prepared in a
 `chore(release): prepare vX.Y.Z` pull request. The lead runs `npx plugin-kit release <version>` on a `master` commit that
-CI passed, which runs the checks and cuts the tag locally, and the owner pushes the tag. `release.yml` then calls the
-organisation's reusable plugin release, which checks the tag against `master` and `package.json`, takes the conformance
-report, packs the package and attaches the tarball, `conformance.json` and bare-filename `SHA256SUMS` to the
+CI passed, which runs the checks and cuts the tag locally, and the owner pushes the tag. `release.yml` then checks the
+tag against `package.json`, packs the package, writes the renamed copy's `conformance.json` and bare-filename
+`SHA256SUMS`, checks the files against them, and attaches all three to the
 [GitHub Release](https://github.com/we-the-rebel-alliance/plugin-template/releases). Releases are not published to npm; a
 consumer pins `github:<owner>/plugin-template#v<version>`. The steps are in
 [release](https://we-the-rebel-alliance.github.io/plugin-template/development/release/).

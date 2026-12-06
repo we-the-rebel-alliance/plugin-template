@@ -41,16 +41,17 @@ preview showed.
 
 ## Access
 
-`all` runs every read and every write. `ask-changes` asks before a write. `read-only` refuses the write with
-`PERMISSION_DENIED` and still runs every read.
+`all` runs every read, and asks before the one write: `send_message` declares `effect: "ask"`, so a person confirms it
+at every level. `ask-changes` asks the same way. `read-only` refuses the write with `PERMISSION_DENIED` and still runs
+every read.
 
 ## Errors
 
-- `ACCOUNT_REQUIRED` — pass `account` with one of the aliases.
-- `ACCOUNT_UNKNOWN` — use an alias the plugin serves.
-- `CURSOR_INVALID` — read again without the cursor; do not reuse another account's cursor.
-- `INPUT_INVALID` — the channel is not one this account has, or the text is empty or too long.
-- `PLAN_INVALID` — plan the message again, then commit the new `planId`.
-- `PLAN_USED` — that plan was already committed; plan the message again.
-- `NEEDS_SIGN_IN` — sign in to the MCP server `example` or `example-<alias>` through OpenCode.
-- `SOURCE_UNKNOWN` — this plugin has one source, `messages`; omit `source`.
+- `ACCOUNT_REQUIRED`: pass `account` with one of the aliases.
+- `ACCOUNT_UNKNOWN`: use an alias the plugin serves.
+- `CURSOR_INVALID`: read again without the cursor; do not reuse another account's cursor.
+- `INPUT_INVALID`: the channel is not one this account has, or the text is empty or too long.
+- `PLAN_INVALID`: plan the message again, then commit the new `planId`.
+- `PLAN_USED`: that plan was already committed; plan the message again.
+- `NEEDS_SIGN_IN`: sign in to the MCP server `example` or `example-<alias>` through OpenCode.
+- `SOURCE_UNKNOWN`: this plugin has one source, `messages`; omit `source`.

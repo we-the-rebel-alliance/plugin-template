@@ -45,8 +45,9 @@ Every method, source, action and bus event the manifest declares.
   on `files.example.com`.
 - **One action and one bus event.** `example.messages.send` is the write: `plan_send` previews `output`, `reaches`,
   `changes`, `cost` and `trust`, and `send_message` receives `call.plan`, posts exactly the previewed words and emits
-  `changed`. The action's input schema gives every property a `title`, so a host can render the preview and the commit
-  form without knowing the plugin.
+  `changed`. It declares `effect: "ask"`, so a person confirms it under `access: all` and `ask-changes`. The action's
+  input schema gives every property a `title`, so a host can render the preview and the commit form without knowing the
+  plugin. A commit answers the action's `output` and `trust`, which is the pair `act` checks.
 - **The action's words are untrusted data.** The message text is what a person passed; the provider's own events are
   screened by the contract before delivery, and the send answers `trust: "untrusted"` like every other answer.
 - **The provider is a fake.** Every owner, channel and message is invented and deterministic; see

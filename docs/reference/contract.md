@@ -17,17 +17,16 @@ asks every repository to state the same five lines; this page is the full versio
 - **Publishes:** a GitHub Release for each `v<version>` tag, holding:
 
   - the packed plugin tarball, whose manifest `capabilities.version` is 1 and which is built on plugin-contract v0;
-  - `conformance.json`, plugin-kit's `check --json` report over the tagged tree;
+  - `conformance.json`, the conformance report for a copy renamed by `scripts/new-plugin.sh`;
   - `SHA256SUMS`, the SHA-256 digest of each file, each named by its bare file name.
 
   Nothing is published to npm; a consumer installs the tarball or pins the tag, as
   `github:we-the-rebel-alliance/plugin-template#v<version>` does. The docs site is published separately to GitHub Pages
   from `master`, not as a release artefact.
 
-  The Release is made by the organisation's reusable plugin release, called from `release.yml` at a pinned full commit.
-  That workflow runs `plugin-kit check` over this tree, which reports `names.package` until the contract's name rule has
-  an exemption for this repository; a copy renamed by `scripts/new-plugin.sh` passes, and `npm run check` proves it with
-  `node scripts/check-copy.mjs`.
+  `release.yml` makes the Release itself, because `plugin-kit check` over this tree reports `names.package` until the
+  contract's name rule admits this repository. A copy renamed by `scripts/new-plugin.sh` passes, so the report it
+  publishes is the copy's, and `npm run check` proves it with `node scripts/check-copy.mjs`.
 
 - **Consumes:** from other repositories:
 

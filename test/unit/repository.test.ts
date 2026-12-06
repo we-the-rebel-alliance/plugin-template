@@ -1,6 +1,6 @@
 import assert from "node:assert/strict"
 import { execFileSync } from "node:child_process"
-import { cpSync, existsSync, mkdtempSync, readFileSync, readdirSync, rmSync } from "node:fs"
+import { copyFileSync, cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs"
 import { tmpdir } from "node:os"
 import { dirname, join, relative } from "node:path"
 import { test } from "node:test"
@@ -76,6 +76,24 @@ function navPages(entries: unknown, into: string[] = []): string[] {
 }
 
 const workflow = (path: string): Workflow => parse(read(path), { logLevel: "error" }) as Workflow
+
+/** The `run` scripts of a workflow's steps, in order across its jobs. */
+function stepScripts(path: string): string[] {
+  return Object.values(workflow(path).jobs ?? {}).flatMap((job) =>
+    (job.steps ?? []).map((step) => (typeof step.run === "string" ? step.run : "")),
+  )
+}
+
+/** The first step script and trimmed line that match the pattern, with the script's place in the workflow. */
+function findLine(path: string, pattern: RegExp): { readonly at: number; readonly line: string } | undefined {
+  const scripts = stepScripts(path)
+  for (const [at, script] of scripts.entries()) {
+    for (const line of script.split("\n")) {
+      if (pattern.test(line.trim())) return { at, line: line.trim() }
+    }
+  }
+  return undefined
+}
 
 /** What a README misses of the standard's sections, and any that come out of order. */
 function readmeProblems(text: string): string[] {
@@ -267,30 +285,53 @@ test("the docs workflow deploys to Pages only from a push to master", () => {
   assert.equal(deploying[0]?.[1].if, "github.event_name == 'push' && github.ref == 'refs/heads/master'")
 })
 
-test("the Release calls the organisation's reusable plugin release, pinned to a full commit", () => {
-  const workflowText = read(".github/workflows/release.yml")
-  assert.match(workflowText, /^on:\n {2}push:\n {4}tags:\n {6}- "v\*"$/m, "release.yml does not run on a v* tag")
-  const jobs = workflow(".github/workflows/release.yml").jobs ?? {}
-  assert.deepEqual(Object.keys(jobs), ["release"], "release.yml keeps a hand-written job beside the reusable one")
-  const release = jobs.release
-  assert.ok(release !== undefined)
-  assert.match(
-    String(release.uses),
-    /^we-the-rebel-alliance\/\.github\/\.github\/workflows\/reusable-plugin-release\.yml@[0-9a-f]{40}$/,
-    "release.yml does not call the reusable plugin release at a full commit",
+test("the Release's SHA256SUMS names bare files, so sha256sum -c passes on a download", () => {
+  const write = findLine(".github/workflows/release.yml", /sha256sum\b.*> .*SHA256SUMS\)?$/)
+  assert.ok(write !== undefined, "release.yml writes no SHA256SUMS")
+  assert.equal(
+    write.line,
+    "(cd release && sha256sum -- *.tgz conformance.json > SHA256SUMS)",
+    "release.yml writes SHA256SUMS with a folder in each name",
   )
-  const permissions = (release as unknown as { readonly permissions?: Record<string, unknown> }).permissions
-  assert.equal(permissions?.["contents"], "write", "the called job cannot create the Release without contents: write")
-  const withInput = (release as unknown as { readonly with?: Record<string, unknown> }).with
-  assert.equal(withInput?.["runner"], "boxd-public", "release.yml does not ask for the public runner")
+  const check = findLine(".github/workflows/release.yml", /sha256sum -c SHA256SUMS\)?$/)
+  assert.ok(check !== undefined, "release.yml does not check SHA256SUMS")
+  assert.equal(check.line, "(cd release && sha256sum -c SHA256SUMS)", "release.yml checks SHA256SUMS somewhere else")
+  assert.ok(check.at > write.at, "release.yml checks SHA256SUMS before it writes them")
+
+  const directory = mkdtempSync(join(tmpdir(), "release-sums-"))
+  const download = mkdtempSync(join(tmpdir(), "release-download-"))
+  try {
+    mkdirSync(join(directory, "release"))
+    writeFileSync(join(directory, "release", "example-0.0.0.tgz"), "the tarball")
+    writeFileSync(join(directory, "release", "conformance.json"), "{}\n")
+    execFileSync("bash", ["-c", `set -euo pipefail\n${write.line}\n${check.line}`], { cwd: directory, stdio: "pipe" })
+    const sums = readFileSync(join(directory, "release", "SHA256SUMS"), "utf8").trim().split("\n")
+    assert.equal(sums.length, 2, "SHA256SUMS does not name both release files")
+    for (const line of sums) {
+      const name = line.split(/\s+/).slice(1).join(" ")
+      assert.match(name, /^[^/]+$/, `SHA256SUMS names ${name}, not a bare file beside it`)
+    }
+    for (const file of ["example-0.0.0.tgz", "conformance.json", "SHA256SUMS"]) {
+      copyFileSync(join(directory, "release", file), join(download, file))
+    }
+    execFileSync("sha256sum", ["-c", "SHA256SUMS"], { cwd: download, stdio: "pipe" })
+  } finally {
+    rmSync(directory, { recursive: true, force: true })
+    rmSync(download, { recursive: true, force: true })
+  }
 })
 
-test("the reusable release writes bare-filename SHA256SUMS", () => {
-  // The sums are the reusable workflow's own: the caller names no file, so a pinned copy of the called workflow is the
-  // proof. Its build job writes `sha256sum -- *` from inside `release/`, which names each file by its bare name.
-  const release = workflow(".github/workflows/release.yml").jobs?.release
-  assert.ok(release !== undefined)
-  assert.match(String(release.uses), /reusable-plugin-release\.yml@494b0603415be54b4028b4c33e4f64b1a3d98266$/)
+test("the Release reports the renamed copy's conformance", () => {
+  const report = findLine(".github/workflows/release.yml", /check-copy\.mjs/)
+  assert.ok(report !== undefined, "release.yml does not run scripts/check-copy.mjs")
+  assert.equal(
+    report.line,
+    'node scripts/check-copy.mjs --json "$PWD/release/conformance.json"',
+    "release.yml does not report the renamed copy's conformance to release/conformance.json",
+  )
+  const pack = findLine(".github/workflows/release.yml", /npm pack --pack-destination release$/)
+  assert.ok(pack !== undefined, "release.yml does not pack the release")
+  assert.ok(report.at <= pack.at, "release.yml packs the release before it writes the conformance report")
 })
 
 test("check-copy --json writes the renamed copy's passing conformance report", () => {
