@@ -1,0 +1,59 @@
+# Send a message
+
+Sending is two calls, not one. `plan_send` previews the message and writes nothing; `send_message` posts exactly the
+plan a person confirmed. The provider is a fake, so the message stays in the process and the next page reads it.
+
+## 1. Find the channel
+
+`list_channels` answers the channels a person may post in, each an `id` and a `label`. The id is what `plan_send` takes.
+
+## 2. Preview the message
+
+Ask for `plan_send` with an account, the channel id and the words:
+
+```json
+{
+  "account": "work",
+  "channel": "C2",
+  "text": "The rollout plan is ready for your review."
+}
+```
+
+The answer is a plan, and it posts nothing:
+
+| Field | Means |
+|---|---|
+| `planId` | the value `send_message` takes; unguessable, and one use only |
+| `method` | the method that commits it, `send_message` |
+| `output` | what the commit will answer: the account, the channel, the words and `trust: "untrusted"` |
+| `reaches` | the channel the message lands in |
+| `changes` | what the commit does, in words a person reads |
+| `cost` | what sending costs |
+| `trust` | always `untrusted`: the preview is data |
+
+Show the person `output.changes` and `output.reaches` before they confirm. The words in `output.text` are exactly what
+the commit posts, so they are the words to approve.
+
+## 3. Commit it
+
+Ask for `send_message` with only the plan id:
+
+```json
+{ "planId": "the value plan_send answered" }
+```
+
+It answers the account, the channel, the message id the provider created, the words it posted and `trust: "untrusted"`,
+then emits `changed` so every app re-reads the feed.
+
+## What the commit refuses
+
+- `PLAN_INVALID` — the plan is missing, or it is not one `plan_send` wrote. The next step is to plan the message again.
+- `PLAN_USED` — the plan was already committed. Plan again; a plan is spent once.
+- `PERMISSION_DENIED` — the person's `access` is `read-only`, or the call has no OpenCode ask and no action grant.
+- `INPUT_INVALID` — the preview's channel is not one the account has, or the text is empty or over 4,000 characters.
+
+## Under an ask
+
+With `access: "ask-changes"` the host asks before the commit. The plan is what the person sees, and the commit runs only
+after the ask is answered. A commit that reaches the plugin with neither an answered ask nor a valid grant is refused,
+so the words that post are always words a person saw.

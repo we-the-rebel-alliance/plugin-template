@@ -11,6 +11,8 @@ Every method, source, action and bus event the manifest declares.
 | `probe` | read | optional | `example.users.get` |
 | `events_list` | read | optional | `example.messages.list`, `example.users.get` |
 | `list_channels` | read | optional | `example.channels.list` |
+| `plan_send` | read | optional | `example.messages.send`, `example.channels.list` |
+| `send_message` | send | optional | `example.messages.send` |
 
 ### Sources
 
@@ -20,11 +22,13 @@ Every method, source, action and bus event the manifest declares.
 
 ### Actions
 
-None.
+| Action | Effect | Preview | Commit |
+|---|---|---|---|
+| `example.messages.send` | notify | `plan_send` | `send_message` |
 
 ### Bus events
 
-None.
+`rpc.example.changed`
 <!-- /generated:capabilities -->
 
 ## Notes
@@ -39,8 +43,11 @@ None.
 - **`list_channels`** is the bind-time read behind the source's scope. It lists at most 64 channels, each `{ id, label }`.
 - **The source** is `example.messages`: an events feed of `message` items, private, free, 64 KB per answer. Its URLs are
   on `files.example.com`.
-- **No actions and no bus events.** This template writes nothing and receives no push, so it has nothing to confirm and
-  no `changed` nudge to send. Add both together when you add a write: a planning read that previews `output`, `reaches`,
-  `changes`, `cost` and `trust`, then a commit that receives `call.plan`.
+- **One action and one bus event.** `example.messages.send` is the write: `plan_send` previews `output`, `reaches`,
+  `changes`, `cost` and `trust`, and `send_message` receives `call.plan`, posts exactly the previewed words and emits
+  `changed`. The action's input schema gives every property a `title`, so a host can render the preview and the commit
+  form without knowing the plugin.
+- **The action's words are untrusted data.** The message text is what a person passed; the provider's own events are
+  screened by the contract before delivery, and the send answers `trust: "untrusted"` like every other answer.
 - **The provider is a fake.** Every owner, channel and message is invented and deterministic; see
   [architecture](architecture.md).

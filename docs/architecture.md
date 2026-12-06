@@ -12,7 +12,7 @@
 | Provider | `src/provider/client.ts` | the fake MCP vendor: owners, channels, messages, pages, cursors and probes |
 
 The entry is deliberately thin. `assertHost` refuses a host outside the manifest's range before anything registers.
-`register` from the contract wires doors 1–3: one agent tool per method in the `example` namespace, the same tools in
+`register` from the contract wires doors 1 to 3: one agent tool per method in the `example` namespace, the same tools in
 Code Mode, one RPC registration under `example`, the permission assertions on `<alias>:<operation>`, and the access rules
 inserted into every agent. This repository never calls `ctx.tool`, `ctx.rpc` or `ctx.permission` itself.
 
@@ -40,8 +40,12 @@ per alias, and it builds every answer with the contract's own modules:
 - `fitPage` bounds a page by the call's `limit` and the source's `maxBytes`;
 - `eventsListResult` and `probeResult` build the page and the probe answer.
 
+It also holds the one write: `planSend` resolves the channel without writing, and `send` appends the message to an
+in-process outbox, so the next page carries what the commit posted.
+
 A real plugin replaces this file with a client for the vendor's MCP server. It keeps the handler contract: an
-`events_list` page, a `probe` answer with an owner, and the channels a person may confirm.
+`events_list` page, a `probe` answer with an owner, the channels a person may confirm, a channel a message can be
+previewed against and the call that posts it.
 
 ## OpenCode APIs
 

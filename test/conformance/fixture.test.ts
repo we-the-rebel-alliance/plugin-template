@@ -87,6 +87,14 @@ test("the recorded status is what the status handler answers today", async () =>
   assert.deepEqual(await run(runtime, "status", {}), fixture.events.status)
 })
 
-test("the fixture declares no bus event for a plugin that emits none", () => {
-  assert.deepEqual(fixture.events.emitted, [])
+test("the fixture records the action's preview and commit, and the changed event", () => {
+  const fixture = JSON.parse(readFileSync(new URL("../../fixtures/conformance.json", import.meta.url), "utf8")) as {
+    readonly actions?: ReadonlyArray<{ readonly id: string; readonly preview?: { readonly answer?: unknown }; readonly commit?: { readonly answer?: unknown } }>
+    readonly events?: { readonly emitted?: readonly string[] }
+  }
+  const action = fixture.actions?.find((item) => item.id === "example.messages.send")
+  assert.ok(action !== undefined, "fixtures/conformance.json records no example.messages.send action")
+  assert.ok(action.preview?.answer !== undefined, "the action records no preview")
+  assert.ok(action.commit?.answer !== undefined, "the action records no commit")
+  assert.deepEqual(fixture.events?.emitted, ["changed"])
 })

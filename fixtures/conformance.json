@@ -522,10 +522,12 @@
     }
   },
   "events": {
-    "emitted": [],
+    "emitted": [
+      "changed"
+    ],
     "status": {
       "name": "example",
-      "version": "0.0.2",
+      "version": "0.0.0",
       "host": {
         "version": "2.4.1",
         "range": ">=2.4.1 <2.5.0",
@@ -554,6 +556,191 @@
       ],
       "unguardedAgents": [],
       "nextStep": null
+    }
+  },
+  "actions": [
+    {
+      "id": "example.messages.send",
+      "preview": {
+        "answer": {
+          "output": {
+            "account": "work",
+            "channel": "C1",
+            "text": "A message from the example plugin.",
+            "trust": "untrusted"
+          },
+          "reaches": [
+            {
+              "id": "channel:C1",
+              "label": "general"
+            }
+          ],
+          "changes": [
+            "Post the message in #general, as the account's own user.",
+            "Everyone in the channel can read it, and the plugin sends one changed nudge so every app re-reads the feed."
+          ],
+          "cost": "Sending is free; the fake provider keeps the message for the life of the process.",
+          "trust": "untrusted"
+        }
+      },
+      "commit": {
+        "answer": {
+          "account": "work",
+          "channel": "C1",
+          "message_id": "m-work-sent-1",
+          "text": "A message from the example plugin.",
+          "trust": "untrusted"
+        }
+      }
+    }
+  ],
+  "grants": {
+    "publicKey": "-----BEGIN PUBLIC KEY-----\nMCowBQYDK2VwAyEAbsvY0XE2jiT4xJesj0KnGnBidQB5hLUFytZJlgYFLfM=\n-----END PUBLIC KEY-----\n",
+    "cases": [
+      {
+        "name": "valid",
+        "token": "eyJhbGciOiJFZDI1NTE5Iiwia2lkIjoiaG9zdF8yMDI2XzEyIiwidHlwIjoicGx1Z2luLWNvbnRyYWN0LWFjdCtqd3QifQ.eyJhdWQiOiJAd2UtdGhlLXJlYmVsLWFsbGlhbmNlL3BsdWdpbi10ZW1wbGF0ZSIsImNvbnN1bWVyIjoiY29uc3VtZXI6Zml4dHVyZSIsImNhcGFiaWxpdHkiOiJleGFtcGxlLnNlbmRfbWVzc2FnZSIsImFjY291bnQiOiJ3b3JrIiwic2NvcGUiOnt9LCJhY3QiOiJleGFtcGxlLm1lc3NhZ2VzLnNlbmQiLCJkaWdlc3QiOiJzaGEyNTY6ZmYxNzUzYmQ0NDhkMmI1ZDIyN2E2ZDkxNDlhYjQ4MmUzMDY2MWE2NmIxZmE1ODU4MzJiNGVmNjg1N2QwYThhMSIsIm1hbmlmZXN0Ijoic2hhMjU2OjAxMjJhNWUyYTRkMzg0OGQxMzgwNWU1YjhkZWQ2ZmVmNTYxODIwNjgyNzg3M2I5MjYwYmQ2ZTJkZTE3MjdlODQiLCJpYXQiOjE3OTk5OTk5OTUsImV4cCI6MTgwMDAwMDA1NSwianRpIjoiZXhhbXBsZV9zZW5kXzU5dTZxYW10IiwiY2ZtIjp0cnVlfQ.GUJWbMSjY6OIMLIopjT_T_fr-pANSh5A_Sohwt3HwyEi7zhyKMIKd3KFcmeRVCO0CBSYrmRqg8skHkyw9sIxDw",
+        "input": {
+          "planId": "plan_fixture_send_1"
+        },
+        "request": {
+          "act": "example.messages.send",
+          "actions": {
+            "example.messages.send": "required"
+          },
+          "audience": "@we-the-rebel-alliance/plugin-template",
+          "consumer": "consumer:fixture",
+          "capability": "example.send_message",
+          "account": "work",
+          "scope": {},
+          "manifest": "sha256:0122a5e2a4d3848d13805e5b8ded6fef5618206827873b9260bd6e2de1727e84",
+          "now": 1800000000
+        },
+        "store": {
+          "used": []
+        },
+        "expect": {
+          "ok": true
+        }
+      },
+      {
+        "name": "wrong-audience",
+        "token": "eyJhbGciOiJFZDI1NTE5Iiwia2lkIjoiaG9zdF8yMDI2XzEyIiwidHlwIjoicGx1Z2luLWNvbnRyYWN0LWFjdCtqd3QifQ.eyJhdWQiOiJAd2UtdGhlLXJlYmVsLWFsbGlhbmNlL290aGVyLXBsdWdpbiIsImNvbnN1bWVyIjoiY29uc3VtZXI6Zml4dHVyZSIsImNhcGFiaWxpdHkiOiJleGFtcGxlLnNlbmRfbWVzc2FnZSIsImFjY291bnQiOiJ3b3JrIiwic2NvcGUiOnt9LCJhY3QiOiJleGFtcGxlLm1lc3NhZ2VzLnNlbmQiLCJkaWdlc3QiOiJzaGEyNTY6ZmYxNzUzYmQ0NDhkMmI1ZDIyN2E2ZDkxNDlhYjQ4MmUzMDY2MWE2NmIxZmE1ODU4MzJiNGVmNjg1N2QwYThhMSIsIm1hbmlmZXN0Ijoic2hhMjU2OjAxMjJhNWUyYTRkMzg0OGQxMzgwNWU1YjhkZWQ2ZmVmNTYxODIwNjgyNzg3M2I5MjYwYmQ2ZTJkZTE3MjdlODQiLCJpYXQiOjE3OTk5OTk5OTUsImV4cCI6MTgwMDAwMDA1NSwianRpIjoiZXhhbXBsZV9zZW5kXzh6NXF3aHlkIiwiY2ZtIjp0cnVlfQ.4pac2W1exR5SQLFkA_GlqvOyft7gbDhuqsFwcEoZP3IVEe-xb179_GwFXzTJtAiuiv4GuDbRkRRgK6U1eggxAg",
+        "input": {
+          "planId": "plan_fixture_send_1"
+        },
+        "request": {
+          "act": "example.messages.send",
+          "actions": {
+            "example.messages.send": "required"
+          },
+          "audience": "@we-the-rebel-alliance/plugin-template",
+          "consumer": "consumer:fixture",
+          "capability": "example.send_message",
+          "account": "work",
+          "scope": {},
+          "manifest": "sha256:0122a5e2a4d3848d13805e5b8ded6fef5618206827873b9260bd6e2de1727e84",
+          "now": 1800000000
+        },
+        "store": {
+          "used": []
+        },
+        "expect": {
+          "ok": false,
+          "code": "GRANT_AUDIENCE_MISMATCH"
+        }
+      },
+      {
+        "name": "digest-mismatch",
+        "token": "eyJhbGciOiJFZDI1NTE5Iiwia2lkIjoiaG9zdF8yMDI2XzEyIiwidHlwIjoicGx1Z2luLWNvbnRyYWN0LWFjdCtqd3QifQ.eyJhdWQiOiJAd2UtdGhlLXJlYmVsLWFsbGlhbmNlL3BsdWdpbi10ZW1wbGF0ZSIsImNvbnN1bWVyIjoiY29uc3VtZXI6Zml4dHVyZSIsImNhcGFiaWxpdHkiOiJleGFtcGxlLnNlbmRfbWVzc2FnZSIsImFjY291bnQiOiJ3b3JrIiwic2NvcGUiOnt9LCJhY3QiOiJleGFtcGxlLm1lc3NhZ2VzLnNlbmQiLCJkaWdlc3QiOiJzaGEyNTY6ZmYxNzUzYmQ0NDhkMmI1ZDIyN2E2ZDkxNDlhYjQ4MmUzMDY2MWE2NmIxZmE1ODU4MzJiNGVmNjg1N2QwYThhMSIsIm1hbmlmZXN0Ijoic2hhMjU2OjAxMjJhNWUyYTRkMzg0OGQxMzgwNWU1YjhkZWQ2ZmVmNTYxODIwNjgyNzg3M2I5MjYwYmQ2ZTJkZTE3MjdlODQiLCJpYXQiOjE3OTk5OTk5OTUsImV4cCI6MTgwMDAwMDA1NSwianRpIjoiZXhhbXBsZV9zZW5kXzU5dTZxYW10IiwiY2ZtIjp0cnVlfQ.GUJWbMSjY6OIMLIopjT_T_fr-pANSh5A_Sohwt3HwyEi7zhyKMIKd3KFcmeRVCO0CBSYrmRqg8skHkyw9sIxDw",
+        "input": {
+          "planId": "plan_fixture_other"
+        },
+        "request": {
+          "act": "example.messages.send",
+          "actions": {
+            "example.messages.send": "required"
+          },
+          "audience": "@we-the-rebel-alliance/plugin-template",
+          "consumer": "consumer:fixture",
+          "capability": "example.send_message",
+          "account": "work",
+          "scope": {},
+          "manifest": "sha256:0122a5e2a4d3848d13805e5b8ded6fef5618206827873b9260bd6e2de1727e84",
+          "now": 1800000000
+        },
+        "store": {
+          "used": []
+        },
+        "expect": {
+          "ok": false,
+          "code": "GRANT_DIGEST_MISMATCH"
+        }
+      },
+      {
+        "name": "expired",
+        "token": "eyJhbGciOiJFZDI1NTE5Iiwia2lkIjoiaG9zdF8yMDI2XzEyIiwidHlwIjoicGx1Z2luLWNvbnRyYWN0LWFjdCtqd3QifQ.eyJhdWQiOiJAd2UtdGhlLXJlYmVsLWFsbGlhbmNlL3BsdWdpbi10ZW1wbGF0ZSIsImNvbnN1bWVyIjoiY29uc3VtZXI6Zml4dHVyZSIsImNhcGFiaWxpdHkiOiJleGFtcGxlLnNlbmRfbWVzc2FnZSIsImFjY291bnQiOiJ3b3JrIiwic2NvcGUiOnt9LCJhY3QiOiJleGFtcGxlLm1lc3NhZ2VzLnNlbmQiLCJkaWdlc3QiOiJzaGEyNTY6ZmYxNzUzYmQ0NDhkMmI1ZDIyN2E2ZDkxNDlhYjQ4MmUzMDY2MWE2NmIxZmE1ODU4MzJiNGVmNjg1N2QwYThhMSIsIm1hbmlmZXN0Ijoic2hhMjU2OjAxMjJhNWUyYTRkMzg0OGQxMzgwNWU1YjhkZWQ2ZmVmNTYxODIwNjgyNzg3M2I5MjYwYmQ2ZTJkZTE3MjdlODQiLCJpYXQiOjE3OTk5OTk4ODAsImV4cCI6MTc5OTk5OTk0MCwianRpIjoiZXhhbXBsZV9zZW5kXzFsaG0xcHJzIiwiY2ZtIjp0cnVlfQ.ir5U9JpD2eIDdBTgGmfCrovrk_9aMjkWRYWDy5p2ZwCWHuO0t_zMbTY2qo2mJhV-SsDn44BWqFfaS-10PDjpAw",
+        "input": {
+          "planId": "plan_fixture_send_1"
+        },
+        "request": {
+          "act": "example.messages.send",
+          "actions": {
+            "example.messages.send": "required"
+          },
+          "audience": "@we-the-rebel-alliance/plugin-template",
+          "consumer": "consumer:fixture",
+          "capability": "example.send_message",
+          "account": "work",
+          "scope": {},
+          "manifest": "sha256:0122a5e2a4d3848d13805e5b8ded6fef5618206827873b9260bd6e2de1727e84",
+          "now": 1800000000
+        },
+        "store": {
+          "used": []
+        },
+        "expect": {
+          "ok": false,
+          "code": "GRANT_EXPIRED"
+        }
+      },
+      {
+        "name": "replayed",
+        "token": "eyJhbGciOiJFZDI1NTE5Iiwia2lkIjoiaG9zdF8yMDI2XzEyIiwidHlwIjoicGx1Z2luLWNvbnRyYWN0LWFjdCtqd3QifQ.eyJhdWQiOiJAd2UtdGhlLXJlYmVsLWFsbGlhbmNlL3BsdWdpbi10ZW1wbGF0ZSIsImNvbnN1bWVyIjoiY29uc3VtZXI6Zml4dHVyZSIsImNhcGFiaWxpdHkiOiJleGFtcGxlLnNlbmRfbWVzc2FnZSIsImFjY291bnQiOiJ3b3JrIiwic2NvcGUiOnt9LCJhY3QiOiJleGFtcGxlLm1lc3NhZ2VzLnNlbmQiLCJkaWdlc3QiOiJzaGEyNTY6ZmYxNzUzYmQ0NDhkMmI1ZDIyN2E2ZDkxNDlhYjQ4MmUzMDY2MWE2NmIxZmE1ODU4MzJiNGVmNjg1N2QwYThhMSIsIm1hbmlmZXN0Ijoic2hhMjU2OjAxMjJhNWUyYTRkMzg0OGQxMzgwNWU1YjhkZWQ2ZmVmNTYxODIwNjgyNzg3M2I5MjYwYmQ2ZTJkZTE3MjdlODQiLCJpYXQiOjE3OTk5OTk5OTUsImV4cCI6MTgwMDAwMDA1NSwianRpIjoiZXhhbXBsZV9zZW5kX2ZpZXdweTFjIiwiY2ZtIjp0cnVlfQ.YFO-6PasdYGsi9VNMNEsuiNT5D1VkI5hSTkKpC0FJNN8jSuqGe32K-WnPQ-jGRFqOBMmJSoC1tqTC6t7HKB2Cg",
+        "input": {
+          "planId": "plan_fixture_send_1"
+        },
+        "request": {
+          "act": "example.messages.send",
+          "actions": {
+            "example.messages.send": "required"
+          },
+          "audience": "@we-the-rebel-alliance/plugin-template",
+          "consumer": "consumer:fixture",
+          "capability": "example.send_message",
+          "account": "work",
+          "scope": {},
+          "manifest": "sha256:0122a5e2a4d3848d13805e5b8ded6fef5618206827873b9260bd6e2de1727e84",
+          "now": 1800000000
+        },
+        "store": {
+          "used": [
+            "example_send_fiewpy1c"
+          ]
+        },
+        "expect": {
+          "ok": false,
+          "code": "GRANT_REPLAYED"
+        }
+      }
+    ]
+  },
+  "rpc": {
+    "inputs": {
+      "plan_send": {
+        "channel": "C1",
+        "text": "A message from the example plugin."
+      }
     }
   },
   "namespace": "A fake MCP provider that shows the plugin layout: two accounts, one events source and a deterministic answer."

@@ -11,7 +11,8 @@ fork waits for approval before it runs there.
 | `install` | installs OpenCode 2.4.1 in an isolated `HOME` and the pushed commit as a plugin, then proves the package carries `dist/index.js` |
 | `docs` | builds the site with `mkdocs build --strict` |
 | `actionlint` | checks every workflow, with the org's runner labels named in `.github/actionlint.yaml` |
-| `ci` | passes only when the four jobs above passed |
+| `brand` | runs `scripts/brand-guard.mjs --self-test`, then the guard, so no runtime file names a product of ours |
+| `ci` | passes only when the five jobs above passed |
 
 `ci` is the one check the branch rule requires. It carries `if: always()` and fails when any job in its `needs` did not
 succeed, so a red `docs` job fails the required check and not only a side workflow. The workflow also runs on
@@ -33,10 +34,11 @@ branch builds and stops. Pages itself is a repository setting.
 
 ## `release.yml`
 
-A `v*` tag on a `master` commit whose CI passed creates the GitHub Release. The workflow checks that the tag names
-`package.json`'s version, runs the whole gate, writes the renamed copy's conformance report, packs the tarball and
-`SHA256SUMS`, checks the files against `SHA256SUMS`, and attaches them to the release. Each sum names its file by bare
-name, so the check also passes in a folder a person downloads.
+A `v*` tag on a `master` commit whose CI passed creates the GitHub Release. The workflow calls the organisation's
+reusable plugin release at a pinned full commit, with `runner: boxd-public` and `contents: write` on the calling job.
+That workflow checks the tag against `master` and `package.json`, takes plugin-kit's conformance report, packs the
+package, writes bare-filename `SHA256SUMS`, checks the files against it and creates the non-draft Release. Nothing is
+published to npm.
 
 ## What the bundle proves
 
@@ -49,3 +51,7 @@ The template's own package is named for its repository, `@we-the-rebel-alliance/
 `example`. `plugin-contract` derives a plugin package from the plugin id, so `npm run check` ends with
 `scripts/check-copy.mjs`: it copies the repository, renames the copy with `scripts/new-plugin.sh acme`, and runs
 `plugin-kit check` there. The copy is the `<name>-plugin` the contract checks.
+
+That same name rule is why the reusable release's conformance step cannot pass on this repository as itself yet: contract
+section 3 derives `@we-the-rebel-alliance/<plugin>-plugin`, and no plugin id turns that into the repository's own name.
+The issue is listed as waiting in the pull request that added the reusable call.

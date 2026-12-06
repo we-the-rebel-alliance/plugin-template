@@ -39,9 +39,8 @@ theme:
     - toc.follow
   icon:
     repo: fontawesome/brands/github
-  font:
-    text: Inter
-    code: JetBrains Mono
+  # The theme's own loader asks Google Fonts for its faces; the site reads its own from `docs/fonts/` instead.
+  font: false
 
 plugins:
   - search
@@ -103,6 +102,7 @@ nav:
       - Quick start: getting-started/quick-start.md
   - Guides:
       - Read messages: guides/read-messages.md
+      - Send a message: guides/send-a-message.md
       - Replace the fake provider: guides/replace-the-provider.md
   - Reference:
       - Contract: reference/contract.md

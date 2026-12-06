@@ -147,3 +147,19 @@ test("the channels a person may confirm belong to the account", () => {
   assert.deepEqual(provider.channels("work").options.map((channel) => channel.id), ["C1", "C2"])
   assert.deepEqual(provider.channels("personal").options.map((channel) => channel.id), ["C1"])
 })
+
+test("planSend resolves a channel without writing, and refuses one the account has not", () => {
+  assert.deepEqual(provider.planSend({ account: "work", channel: "C2" }), { channel: "C2", label: "random" })
+  assert.equal(refusalCode(() => provider.planSend({ account: "work", channel: "C9" })), "INPUT_INVALID")
+  assert.deepEqual(page("work", request({ since: Date.parse("2026-11-01T00:00:00.000Z") })).events.length, 5)
+})
+
+test("send posts the words into the account's feed, and one call's message does not reach another account", () => {
+  const sent = provider.send({ account: "personal", channel: "C1", text: "A personal note.", now: Date.parse("2026-11-25T09:00:00.000Z") })
+  assert.equal(sent.external_id, "m-personal-sent-1")
+  assert.equal(sent.channel, "C1")
+  const personal = page("personal", request({ since: Date.parse("2026-11-01T00:00:00.000Z") }))
+  assert.ok(personal.events.some((event) => event.external_id === sent.external_id))
+  const work = page("work", request({ since: Date.parse("2026-11-01T00:00:00.000Z") }))
+  assert.equal(work.events.some((event) => event.external_id === sent.external_id), false)
+})

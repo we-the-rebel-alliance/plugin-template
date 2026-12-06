@@ -11,6 +11,7 @@ import { eventsListHandler } from "./events-list.ts"
 import { listChannelsHandler } from "./list-channels.ts"
 import { probeHandler } from "./probe.ts"
 import { statusHandler } from "./status.ts"
+import { planSendHandler, sendMessageHandler } from "./send.ts"
 import type { Provider } from "../provider/client.ts"
 
 /** The plugin state the handlers read, built once in `setup`. Nothing here changes after `register` returns. */
@@ -41,5 +42,7 @@ export function handlersFor(runtime: HandlerRuntime): HandlerTable {
     probe: probeHandler(runtime),
     events_list: eventsListHandler(runtime),
     list_channels: listChannelsHandler(runtime),
+    plan_send: planSendHandler(runtime),
+    send_message: sendMessageHandler(runtime),
   }
 }

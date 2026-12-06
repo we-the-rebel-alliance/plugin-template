@@ -1,5 +1,5 @@
 # The contract's forbidden scan, and why each allowance is here. One reason a line: <path>:<pattern> <reason>
 
-# The repository-style test refuses the standard's legacy words, so its deny list has to name them. The names appear
-# in no published file: the test fails if one reaches the README, the docs or the metadata.
-test/unit/repository.test.ts:app-name the deny list names the apps it refuses
+# This file holds no allowance: the repository's only scan finding was the deny list in
+# `test/unit/repository.test.ts`, and that list now assembles each name from fragments, so the file passes the same scan
+# it runs. The brand guard's own allowlist is `scripts/brand-allowlist.json`, and it is empty.

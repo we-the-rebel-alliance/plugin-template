@@ -189,6 +189,22 @@ export interface PageRequest {
   readonly maxBytes: number
 }
 
+/** One `send_message` commit: the account, the channel to post in, the words, and the clock the message is stamped with. */
+export interface SendRequest {
+  readonly account: string
+  readonly channel: string
+  readonly text: string
+  readonly now: number
+}
+
+/** What the provider answers when it posts a message. */
+export interface SentMessage {
+  readonly external_id: string
+  readonly channel: string
+  readonly text: string
+  readonly occurred_at: string
+}
+
 /** What the plugin asks its provider for. The provider is the only layer that names the vendor. */
 export interface Provider {
   /** The messages that follow the cursor (or `since`) for one account, within the confirmed scope. */
@@ -199,6 +215,10 @@ export interface Provider {
   channels(account: string): ChannelsAnswer
   /** The owner status reports for one account. */
   owner(account: string): Owner
+  /** The channel a message would be posted in, resolved for a preview, with nothing written. */
+  planSend(input: Omit<SendRequest, "now" | "text">): { readonly channel: string; readonly label: string }
+  /** Post a message to one channel of one account, as the account's own user. */
+  send(input: SendRequest): SentMessage
 }
 
 /** The pattern a provider's instruction-shaped text is refused for. It is a heuristic, and a plugin's own. */
@@ -215,7 +235,7 @@ export function createProvider(options: { readonly plugin: string; readonly pack
   const events = (account: string): SourceEvent[] => {
     const drafts = MESSAGES[account]
     if (drafts === undefined) throw new SourceError({ code: "ACCOUNT_UNKNOWN", what: `${account} is not an account of ${options.plugin}`, next: "Use one of the aliases in the plugin's accounts option." })
-    return drafts.map((draft) => makeEvent({ ...draft, source: SOURCE, account })).sort(comparePositions)
+    return [...drafts.map((draft) => makeEvent({ ...draft, source: SOURCE, account })), ...outbox.filter((event) => event.account === account)].sort(comparePositions)
   }
 
   const inScope = (event: SourceEvent, scope: EventsListRequest["scope"]): boolean => {
@@ -226,8 +246,42 @@ export function createProvider(options: { readonly plugin: string; readonly pack
     return event.labels.some((label) => label.startsWith("channel:") && wanted.has(label.slice("channel:".length)))
   }
 
+  const channelOf = (account: string, id: string): Channel => {
+    const found = (CHANNELS[account] ?? []).find((channel) => channel.id === id)
+    if (found === undefined) {
+      throw new SourceError({ code: "INPUT_INVALID", what: `${id} is not a channel of the ${account} account`, next: "List the channels, then pass one of their ids." })
+    }
+    return found
+  }
+
+  /** What this provider instance wrote: the commit's message, so the next page reads it. */
+  const outbox: SourceEvent[] = []
+
   return {
     owner,
+    planSend({ account, channel }) {
+      const found = channelOf(account, channel)
+      return { channel: found.id, label: found.label }
+    },
+    send({ account, channel, text, now }) {
+      const found = channelOf(account, channel)
+      const signedIn = owner(account)
+      const external_id = `m-${account}-sent-${outbox.length + 1}`
+      const event = makeEvent({
+        source: SOURCE,
+        account,
+        external_id,
+        kind: "message",
+        occurred_at: new Date(now).toISOString(),
+        thread: `thread:${external_id}`,
+        actors: [{ role: "from", id: signedIn.id, name: signedIn.label }],
+        title: text.length > 300 ? `${text.slice(0, 299)}…` : text,
+        text,
+        labels: [`channel:${found.id}`, "sent"],
+      })
+      outbox.push(event)
+      return { external_id, channel: found.id, text, occurred_at: event.occurred_at }
+    },
     page({ account, request, now, maxBytes }) {
       const binding = { plugin: options.plugin, source: SOURCE, account, ...(request.scope === undefined ? {} : { scope: request.scope }) }
       let after: Position | null | undefined

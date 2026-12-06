@@ -4,7 +4,7 @@ import { SourceError } from "@we-the-rebel-alliance/plugin-contract/events"
 import { findSource } from "@we-the-rebel-alliance/plugin-contract/manifest"
 import { acceptAnswer } from "@we-the-rebel-alliance/plugin-contract/read"
 import { manifest, sourceId } from "../../src/manifest.ts"
-import { run, runtimeFor } from "../support/handlers.ts"
+import { recordingBus, run, runtimeFor } from "../support/handlers.ts"
 
 const runtime = runtimeFor()
 
@@ -23,7 +23,7 @@ function answerOf(value: unknown): Record<string, unknown> {
 test("status names the plugin, its host, both accounts and no unguarded agent", async () => {
   const answer = answerOf(await run(runtime, "status", {}))
   assert.equal(answer.name, "example")
-  assert.equal(answer.version, "0.0.2")
+  assert.equal(answer.version, "0.0.0")
   assert.equal(answer.state, "ready")
   assert.equal(answer.nextStep, null)
   assert.deepEqual(answer.host, { version: "2.4.1", range: ">=2.4.1 <2.5.0", tested: ["2.4.1"] })
@@ -83,4 +83,55 @@ test("events_list refuses an unknown source, an unknown scope key and an invalid
 test("list_channels answers the account's channels and refuses an unknown source", async () => {
   assert.deepEqual(await run(runtime, "list_channels", {}, "work"), { options: [{ id: "C1", label: "general" }, { id: "C2", label: "random" }] })
   assert.equal(await codeOf(() => run(runtime, "list_channels", { source: "other" })), "SOURCE_UNKNOWN")
+})
+
+test("plan_send previews a message and writes nothing", async () => {
+  const answer = answerOf(await run(runtime, "plan_send", { channel: "C1", text: " A planned message. " }))
+  assert.equal(answer.method, "send_message")
+  assert.equal(answer.trust, "untrusted")
+  const output = answerOf(answer.output)
+  assert.equal(output.account, "work")
+  assert.equal(output.channel, "C1")
+  assert.equal(output.text, "A planned message.")
+  assert.equal(output.trust, "untrusted")
+  assert.deepEqual(answer.reaches, [{ id: "channel:C1", label: "general" }])
+  // The preview reads no written message: the page after it is the page before it.
+  const page = answerOf(await run(runtime, "events_list", { source: "messages", since: "2026-11-01T00:00:00.000Z" }))
+  assert.equal((page.events as readonly unknown[]).length, 5)
+})
+
+test("plan_send refuses an unknown channel, empty text and an over-long message", async () => {
+  assert.equal(await codeOf(() => run(runtime, "plan_send", { channel: "C9", text: "hello" })), "INPUT_INVALID")
+  assert.equal(await codeOf(() => run(runtime, "plan_send", { channel: "C1", text: "   " })), "INPUT_INVALID")
+  assert.equal(await codeOf(() => run(runtime, "plan_send", { channel: "C1", text: "x".repeat(4001) })), "INPUT_INVALID")
+})
+
+test("send_message commits the planned message, emits changed and refuses a foreign plan", async () => {
+  const emitted: Array<{ readonly event: string; readonly data: unknown }> = []
+  const bus = recordingBus(emitted)
+  const plan = answerOf(await run(runtime, "plan_send", { channel: "C2", text: "A committed message." }))
+  const answered = answerOf(
+    await run(runtime, "send_message", { planId: "plan_test" }, "work", { ok: true, agents: [] }, { plan, bus }),
+  )
+  assert.equal(answered.account, "work")
+  assert.equal(answered.channel, "C2")
+  assert.equal(answered.text, "A committed message.")
+  assert.equal(answered.trust, "untrusted")
+  assert.match(String(answered.message_id), /^m-work-sent-1$/)
+  assert.deepEqual(emitted, [{ event: "changed", data: { capability: "example.messages", account: "work", reason: "send_message" } }])
+  // The commit is a real write: the next page carries the message it posted.
+  const page = answerOf(await run(runtime, "events_list", { source: "messages", since: "2026-11-01T00:00:00.000Z" }))
+  const ids = (page.events as ReadonlyArray<{ readonly external_id: string }>).map((event) => event.external_id)
+  assert.ok(ids.includes("m-work-sent-1"))
+})
+
+test("send_message refuses a plan it did not write", async () => {
+  assert.equal(
+    await codeOf(() => run(runtime, "send_message", { planId: "plan_test" }, "work", { ok: true, agents: [] }, { plan: { method: "something_else" } })),
+    "PLAN_INVALID",
+  )
+  assert.equal(
+    await codeOf(() => run(runtime, "send_message", { planId: "plan_test" }, "work", { ok: true, agents: [] }, {})),
+    "PLAN_INVALID",
+  )
 })

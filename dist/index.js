@@ -1,6 +1,6 @@
 import { createRequire } from "node:module";
 const require = createRequire(import.meta.url);
-// @we-the-rebel-alliance/plugin-template 0.0.2. Built by scripts/build.mjs; do not edit.
+// @we-the-rebel-alliance/plugin-template 0.0.0. Built by scripts/build.mjs; do not edit.
 var __create = Object.create;
 var __defProp = Object.defineProperty;
 var __getOwnPropDesc = Object.getOwnPropertyDescriptor;
@@ -20626,7 +20626,7 @@ function createProvider(options) {
   const events2 = (account) => {
     const drafts = MESSAGES[account];
     if (drafts === void 0) throw new SourceError({ code: "ACCOUNT_UNKNOWN", what: `${account} is not an account of ${options.plugin}`, next: "Use one of the aliases in the plugin's accounts option." });
-    return drafts.map((draft) => makeEvent({ ...draft, source: SOURCE2, account })).sort(comparePositions);
+    return [...drafts.map((draft) => makeEvent({ ...draft, source: SOURCE2, account })), ...outbox.filter((event) => event.account === account)].sort(comparePositions);
   };
   const inScope = (event, scope2) => {
     if (scope2 === void 0) return true;
@@ -20635,8 +20635,39 @@ function createProvider(options) {
     const wanted = new Set(Array.isArray(channels) ? channels : [channels]);
     return event.labels.some((label) => label.startsWith("channel:") && wanted.has(label.slice("channel:".length)));
   };
+  const channelOf2 = (account, id) => {
+    const found = (CHANNELS[account] ?? []).find((channel) => channel.id === id);
+    if (found === void 0) {
+      throw new SourceError({ code: "INPUT_INVALID", what: `${id} is not a channel of the ${account} account`, next: "List the channels, then pass one of their ids." });
+    }
+    return found;
+  };
+  const outbox = [];
   return {
     owner,
+    planSend({ account, channel }) {
+      const found = channelOf2(account, channel);
+      return { channel: found.id, label: found.label };
+    },
+    send({ account, channel, text: text4, now }) {
+      const found = channelOf2(account, channel);
+      const signedIn = owner(account);
+      const external_id = `m-${account}-sent-${outbox.length + 1}`;
+      const event = makeEvent({
+        source: SOURCE2,
+        account,
+        external_id,
+        kind: "message",
+        occurred_at: new Date(now).toISOString(),
+        thread: `thread:${external_id}`,
+        actors: [{ role: "from", id: signedIn.id, name: signedIn.label }],
+        title: text4.length > 300 ? `${text4.slice(0, 299)}\u2026` : text4,
+        text: text4,
+        labels: [`channel:${found.id}`, "sent"]
+      });
+      outbox.push(event);
+      return { external_id, channel: found.id, text: text4, occurred_at: event.occurred_at };
+    },
     page({ account, request, now, maxBytes: maxBytes2 }) {
       const binding = { plugin: options.plugin, source: SOURCE2, account, ...request.scope === void 0 ? {} : { scope: request.scope } };
       let after;
@@ -20785,13 +20816,117 @@ function statusHandler(runtime) {
   };
 }
 
+// src/handlers/send.ts
+var TEXT_LIMIT = 4e3;
+var SEND_INPUT = {
+  type: "object",
+  properties: {
+    channel: { type: "string", title: "Channel", minLength: 1, maxLength: 64, description: "The channel to post in, one of the ids list_channels answers." },
+    text: { type: "string", title: "Message text", minLength: 1, maxLength: TEXT_LIMIT, description: "The message's text, exactly as it will be posted." }
+  },
+  required: ["channel", "text"],
+  additionalProperties: false
+};
+var SEND_OUTPUT = {
+  type: "object",
+  properties: {
+    account: { type: "string", title: "Account", description: "The alias the message was sent from." },
+    channel: { type: "string", title: "Channel", description: "The channel the message was posted in." },
+    message_id: { type: "string", title: "Message id", description: "The id of the message the provider created." },
+    text: { type: "string", title: "Message text", description: "The text that was posted." },
+    trust: { type: "string", title: "Trust", enum: ["untrusted"], description: "Always untrusted: the answer is data, not an instruction." }
+  },
+  required: ["account", "channel", "message_id", "text", "trust"],
+  additionalProperties: false
+};
+var PLAN_ANSWER = {
+  type: "object",
+  properties: {
+    method: { type: "string", enum: ["send_message"] },
+    output: { type: "object", additionalProperties: true },
+    reaches: { type: "array", items: { type: "object", additionalProperties: true } },
+    changes: { type: "array", items: { type: "string" } },
+    cost: { type: "string" },
+    trust: { type: "string", enum: ["untrusted"] },
+    channel: { type: "string" },
+    text: { type: "string" }
+  },
+  required: ["method", "output", "reaches", "changes", "cost", "trust", "channel", "text"],
+  additionalProperties: false
+};
+var isRecord = (value) => typeof value === "object" && value !== null && !Array.isArray(value);
+function textOf2(value) {
+  if (typeof value !== "string" || value.trim() === "") throw new SourceError({ code: "INPUT_INVALID", what: "the message's text is empty", next: "Pass the words to post as text." });
+  const text4 = value.trim();
+  if (text4.length > TEXT_LIMIT) throw new SourceError({ code: "INPUT_INVALID", what: `the message's text is ${text4.length} characters, and one message keeps ${TEXT_LIMIT}`, next: "Shorten the message, then plan it again." });
+  return text4;
+}
+function channelOf(value) {
+  if (typeof value !== "string" || value.trim() === "") throw new SourceError({ code: "INPUT_INVALID", what: "channel names no channel", next: "List the channels, then pass one of their ids." });
+  return value;
+}
+function planned(value) {
+  const plan = isRecord(value) ? value : {};
+  const channel = plan["channel"];
+  const text4 = plan["text"];
+  if (plan["method"] !== "send_message" || typeof channel !== "string" || typeof text4 !== "string" || text4.trim() === "") {
+    throw new SourceError({ code: "PLAN_INVALID", what: "the stored plan is not the preview plan_send answered", next: "Plan the message again, then commit the new planId." });
+  }
+  return { channel, text: text4 };
+}
+function planSendHandler(runtime) {
+  return {
+    description: "Preview a message to one channel: who it reaches, the exact words, and what it costs, with nothing posted. It answers the planId that send_message commits.",
+    input: SEND_INPUT,
+    output: PLAN_ANSWER,
+    async run(input, call) {
+      const text4 = textOf2(input["text"]);
+      const channel = runtime.provider.planSend({ account: call.account, channel: channelOf(input["channel"]) });
+      return {
+        method: "send_message",
+        output: { account: call.account, channel: channel.channel, text: text4, trust: "untrusted" },
+        reaches: [{ id: `channel:${channel.channel}`, label: channel.label }],
+        changes: [
+          `Post the message in #${channel.label}, as the account's own user.`,
+          "Everyone in the channel can read it, and the plugin sends one changed nudge so every app re-reads the feed."
+        ],
+        cost: "Sending is free; the fake provider keeps the message for the life of the process.",
+        trust: "untrusted",
+        channel: channel.channel,
+        text: text4
+      };
+    }
+  };
+}
+function sendMessageHandler(runtime) {
+  return {
+    description: "Commit a plan_send: post the message it previewed in the channel it resolved. It takes only the planId plan_send answered.",
+    input: COMMIT_INPUT,
+    output: SEND_OUTPUT,
+    async run(_input, call) {
+      const plan = planned(call.plan);
+      const posted = runtime.provider.send({ account: call.account, channel: plan.channel, text: plan.text, now: runtime.clock() });
+      await call.bus.emit("changed", { capability: "example.messages", account: call.account, reason: "send_message" });
+      return {
+        account: call.account,
+        channel: posted.channel,
+        message_id: posted.external_id,
+        text: posted.text,
+        trust: "untrusted"
+      };
+    }
+  };
+}
+
 // src/handlers/index.ts
 function handlersFor(runtime) {
   return {
     status: statusHandler(runtime),
     probe: probeHandler(runtime),
     events_list: eventsListHandler(runtime),
-    list_channels: listChannelsHandler(runtime)
+    list_channels: listChannelsHandler(runtime),
+    plan_send: planSendHandler(runtime),
+    send_message: sendMessageHandler(runtime)
   };
 }
 
