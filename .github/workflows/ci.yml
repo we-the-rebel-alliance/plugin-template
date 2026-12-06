@@ -122,9 +122,10 @@ jobs:
             test -f "site/fonts/openmono/${file}"
           done
           test -f site/fonts/openmono/OFL.txt
-          test -f site/fonts/openmono/ATTRIBUTION.md
+          test -f site/fonts/openmono/ATTRIBUTION/index.html
           test -f site/fonts/inter/InterVariable.woff2
           test -f site/fonts/inter/OFL.txt
+          test -f site/fonts/inter/ATTRIBUTION/index.html
           grep -q -- '--md-code-font: "OpenMono"' site/stylesheets/extra.css
           grep -q -- '--md-text-font: "Inter"' site/stylesheets/extra.css
           if grep -rIlE 'fonts\.googleapis\.com|fonts\.gstatic\.com' site; then
