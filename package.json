@@ -254,7 +254,6 @@
           "required": [
             "account",
             "channel",
-            "message_id",
             "text",
             "trust"
           ],
