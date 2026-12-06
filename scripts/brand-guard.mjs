@@ -25,6 +25,11 @@ const root = join(fileURLToPath(import.meta.url), "..", "..")
 /** The names, assembled from fragments so this file never writes one whole. */
 const NAMES = Object.freeze(["jel" + "ly", "to" + "qan", "ru" + "ne"])
 
+/** The two app names. They match anywhere, as `metal`'s guard does: `fooToqan` and `my_jelly_helper` are names too. */
+const SUBSTRING_NAMES = Object.freeze([NAMES[0], NAMES[1]])
+/** The renderer's name. It is a four-letter word inside many others, so it matches at a word edge, plural included. */
+const EDGE_NAMES = Object.freeze([NAMES[2]])
+
 /** The directories a guard never reads: generated, installed, a tool's own state or history. */
 const OUTSIDE = new Set([
   ".git",
@@ -53,8 +58,18 @@ const RUNTIME = /\.(?:ts|tsx|js|jsx|mjs|cjs|rs|go|py|sql|html|sh|ya?ml|json|toml
 const HISTORY = /(?:^|\/)(?:CHANGELOG[^/]*|package-lock\.json|pnpm-lock\.ya?ml|yarn\.lock|bun\.lockb?)$/
 /** A test file sits beside the code it tests as well as under `test/`. */
 const TEST_FILE = /(?:[._-](?:test|spec)\.[^/]+|_test\.[^/]+|test_[^/]*\.py)$/
-/** A name at a word edge: `prune` passes, while `rune`, its plural and the hyphenated spellings fail. */
-const namePattern = (name) => new RegExp(`(^|[^A-Za-z0-9])${name}([^A-Za-z0-9]|$)`, "i")
+/**
+ * The pattern one name is found by.
+ *
+ * An app name matches anywhere, in any case, so a camelCase or compound identifier and a path carry it: `fooToqan`,
+ * `my_jelly_helper` and `src/toqanHelper.ts` all fail. The renderer's shorter name is a word inside ordinary English
+ * (`prune`), so it matches only at a word edge, where an edge is the line's start or end or a byte that is not a letter
+ * or a digit, and its plural fails too (as `metal`'s guard specifies).
+ */
+const namePattern = (name) =>
+  EDGE_NAMES.includes(name)
+    ? new RegExp(`(^|[^A-Za-z0-9])${name}s?([^A-Za-z0-9]|$)`, "i")
+    : new RegExp(name, "i")
 
 /** Each name with its pattern, in one place. */
 const PATTERNS = NAMES.map((name) => ({ name, pattern: namePattern(name) }))
@@ -295,6 +310,37 @@ function selfTest() {
       }
     }
     rmSync(join(src, "planted.ts"))
+
+    // Each shape a name really takes: a plural, a camelCase compound, a compound with underscores, a path, and an
+    // ordinary English word that merely contains the renderer's four letters, which must pass.
+    const shapes = [
+      { name: "runes", text: `export const all = ["${EDGE_NAMES[0]}"]\n`, file: "plural.ts" },
+      { name: "fooToqan", text: `export const holder = foo${SUBSTRING_NAMES[1].slice(0, 1).toUpperCase()}${SUBSTRING_NAMES[1].slice(1)}\n`, file: "camel.ts" },
+      { name: "my_jelly_helper", text: `export const helper = my_${SUBSTRING_NAMES[0]}_helper\n`, file: "compound.ts" },
+    ]
+    for (const shape of shapes) {
+      writeFileSync(join(src, shape.file), shape.text)
+      const caught = unpermitted(presence(base), new Map()).some((item) => item.path === `src/${shape.file}`)
+      if (!caught) {
+        console.error(`brand-guard --self-test: the planted shape ${shape.name} was not caught`)
+        failures += 1
+      }
+      rmSync(join(src, shape.file))
+    }
+    // A path carries the name just as plainly as a line of code.
+    writeFileSync(join(src, `${SUBSTRING_NAMES[1]}Helper.ts`), "export const same = 1\n")
+    if (!unpermitted(presence(base), new Map()).some((item) => item.where === "its path")) {
+      console.error("brand-guard --self-test: a brand-named path was not caught")
+      failures += 1
+    }
+    rmSync(join(src, `${SUBSTRING_NAMES[1]}Helper.ts`))
+    // An ordinary English word that holds the renderer's letters at no word edge stays clean.
+    writeFileSync(join(src, "ordinary.ts"), 'export const trim = (list) => list["prune"]()\n')
+    if (unpermitted(presence(base), new Map()).some((item) => item.path === "src/ordinary.ts")) {
+      console.error("brand-guard --self-test: an ordinary English word was reported")
+      failures += 1
+    }
+    rmSync(join(src, "ordinary.ts"))
     writeFileSync(join(src, "commented.ts"), `// a comment about ${NAMES[0]} is not a name the product carries\nexport const note = 1\n`)
     if (unpermitted(presence(base), new Map()).length !== 0) {
       console.error("brand-guard --self-test: a name in a comment was reported")
@@ -331,7 +377,7 @@ function selfTest() {
     rmSync(join(src, "permitted.ts"))
 
     if (failures === 0) {
-      console.log("brand-guard --self-test: planted names are caught, a comment passes, an active entry passes, a stale entry fails, and a clean file passes")
+      console.log("brand-guard --self-test: planted names are caught in every shape, a path and a compound included, an ordinary word passes, a comment passes, an active entry passes, a stale entry fails, and a clean file passes")
     }
   } finally {
     rmSync(base, { recursive: true, force: true })

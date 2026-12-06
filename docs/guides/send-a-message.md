@@ -26,9 +26,8 @@ The answer is a plan, and it posts nothing:
 | `planId` | the value `send_message` takes; unguessable, and one use only |
 | `method` | the method that commits it, `send_message` |
 | `output` | what the commit will answer: the account, the channel, the words and `trust: "untrusted"` |
-| `reaches` | the channel the message lands in |
-| `changes` | what the commit does, in words a person reads, at the top level of the answer |
-| `reaches` | who the message lands with, at the top level of the answer |
+| `reaches` | who the message lands with; it sits at the top level of the answer |
+| `changes` | what the commit does, in words a person reads; it sits at the top level of the answer |
 | `cost` | what sending costs |
 | `trust` | always `untrusted`: the preview is data |
 
@@ -56,6 +55,8 @@ created and the words it posted. It emits `changed` so every app re-reads the fe
 
 ## Under an ask
 
-With `access: "ask-changes"` the host asks before the commit. The plan is what the person sees, and the commit runs only
-after the ask is answered. A commit that reaches the plugin with neither an answered ask nor a valid grant is refused,
-so the words that post are always words a person saw.
+`send_message` declares `effect: "ask"`, so the host asks before the commit under `access: "all"` as well as under
+`access: "ask-changes"`: the manifest narrows the level, and a level never widens it. The plan is what the person sees,
+and the commit runs only after the ask is answered, or with a host-signed grant for that plan. Under the `read-only`
+level the commit is refused with `PERMISSION_DENIED`. A commit that reaches the plugin with neither an answered
+ask nor a valid grant is refused, so the words that post are always words a person saw.

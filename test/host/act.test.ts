@@ -213,7 +213,7 @@ test("act previews, confirms and commits the action through the real register, a
       // 1. The preview, which writes nothing.
       const preview = await act(actHost, { installed: value, action: actId, grant, consumer: CONSUMER, phase: "preview", input: { channel: "C1", text: "A message a person confirmed." } })
       if (!preview.ok) throw new Error(`the preview was refused: ${preview.failure.message}`)
-      assert.equal(preview.phase, "preview")
+      if (preview.phase !== "preview") throw new Error("act answered a commit for a preview")
       assert.equal(preview.preview.method, "send_message")
       assert.ok(preview.preview.planId.length > 0)
       assert.equal(preview.preview.trust, "untrusted")
@@ -250,7 +250,7 @@ test("act previews, confirms and commits the action through the real register, a
       })
       const committed = await act(actHost, { installed: value, action: actId, grant, consumer: CONSUMER, phase: "commit", planId: preview.preview.planId, grantToken })
       if (!committed.ok) throw new Error(`the commit was refused: ${committed.failure.message}`)
-      assert.equal(committed.phase, "commit")
+      if (committed.phase !== "commit") throw new Error("act answered a preview for a commit")
       assert.equal(committed.result.trust, "untrusted")
       // The shape `act` checks: the action's output, and trust. The id a commit creates is inside `output`.
       const output = committed.result.output as Record<string, unknown>

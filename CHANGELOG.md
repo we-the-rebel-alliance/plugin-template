@@ -46,6 +46,7 @@ The template ships one declared action, self-hosted typefaces and version 0.0.0.
   Pages, with the deploy held to a push to master.
 - `test/unit/repository.test.ts` keeps the README, the site, the workflows and the legacy words in place, and proves a
   renamed copy keeps them too.
+
 ## 0.0.2 (2026-12-01)
 
 - The plugin runs on plugin-contract v0.1.1 and records the contract's event envelope: a ready account writes
