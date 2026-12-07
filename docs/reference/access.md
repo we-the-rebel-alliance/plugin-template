@@ -8,13 +8,14 @@
 | `ask-changes` | yes | asks the person first |
 | `read-only` | yes | no |
 
-Example has no write today, so the three levels behave the same: every method is a read. The levels are already wired
-through the contract's `register`, so a write added later inherits them without another switch.
+Example has one write, `send_message`, and it declares `effect: "ask"`. That narrows every level: under `all` and under
+`ask-changes` the person confirms the plan before the commit runs, and under `read-only` the commit is refused with
+`PERMISSION_DENIED`. Every read runs at all three levels.
 
-## How a write would ask
+## How the write asks
 
-A write is a planning read and a commit. The planning read previews `output`, `reaches`, `changes`, `cost` and `trust`.
-The commit receives that stored plan as `call.plan` and writes only what the preview showed. Under `ask-changes` the
+A write is a planning read and a commit. `plan_send` previews `output`, `reaches`, `changes`, `cost` and `trust`.
+`send_message` receives that stored plan as `call.plan` and writes only what the preview showed. Under `ask-changes` the
 person confirms the plan; under `read-only` the call is refused.
 
 ## Permissions

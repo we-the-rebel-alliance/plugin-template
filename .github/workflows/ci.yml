@@ -1,10 +1,11 @@
 name: CI
 
-# Five jobs. `check` runs the whole gate, so it covers lint, typecheck, the committed bundle, tests, the pack check,
+# Six jobs. `check` runs the whole gate, so it covers lint, typecheck, the committed bundle, tests, the pack check,
 # a copy's conformance, docs drift and the forbidden scan. `install` proves the pushed commit installs as a git
 # dependency with OpenCode's own installer, in an isolated HOME. `docs` builds the docs site with `mkdocs build
-# --strict`. `actionlint` checks every workflow against the org's runner labels. `ci` is the required check: it passes
-# only when `check`, `install`, `docs` and `actionlint` all passed.
+# --strict` and proves the built site carries its faces. `actionlint` checks every workflow against the org's runner
+# labels. `brand` runs the brand guard and its self-test. `ci` is the required check: it passes only when `check`,
+# `install`, `docs`, `actionlint` and `brand` all passed.
 #
 # It runs locally too: npm ci --ignore-scripts && npm run check
 #
@@ -113,6 +114,25 @@ jobs:
           package-manager-cache: false
       - run: python3 -m venv .venv && .venv/bin/pip install -r docs/requirements.txt
       - run: .venv/bin/mkdocs build --strict
+      # The site a reader receives carries its own faces and asks no font host: the faces are in the built site, the
+      # stylesheet sets code in OpenMono, and no file under `site/` names Google Fonts (decision 0040).
+      - name: The site carries its faces and asks no font host
+        run: |
+          set -euo pipefail
+          for file in OpenMono-Regular.woff2 OpenMono-Italic.woff2 OpenMono-SemiBold.woff2 OpenMono-Bold.woff2; do
+            test -f "site/fonts/openmono/${file}"
+          done
+          test -f site/fonts/openmono/OFL.txt
+          test -f site/fonts/openmono/ATTRIBUTION/index.html
+          test -f site/fonts/inter/InterVariable.woff2
+          test -f site/fonts/inter/OFL.txt
+          test -f site/fonts/inter/ATTRIBUTION/index.html
+          grep -q -- '--md-code-font: "OpenMono"' site/stylesheets/extra.css
+          grep -q -- '--md-text-font: "Inter"' site/stylesheets/extra.css
+          if grep -rIlE 'fonts\.googleapis\.com|fonts\.gstatic\.com' site; then
+            echo "the built site asks a font host" >&2
+            exit 1
+          fi
       # A copy, with no edit but the placeholders `scripts/new-plugin.sh` replaces, must build its own site. A page or
       # a link the rename breaks then fails here, before a new plugin starts from it.
       - name: A copy's site builds with the placeholders replaced
@@ -143,11 +163,28 @@ jobs:
           tar xzf "actionlint_${version}_linux_amd64.tar.gz" actionlint
           ./actionlint -color
 
+  # The brand guard: a plugin is host-neutral, so no runtime file names a product of ours. `--self-test` proves the
+  # guard catches a planted name and a stale allowlist entry before it reads this tree.
+  brand:
+    name: brand
+    runs-on: boxd-public
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 24
+          package-manager-cache: false
+      - run: node scripts/brand-guard.mjs --self-test
+      - run: node scripts/brand-guard.mjs
+
   # The one check the branch rule requires (`ci`): it passes only when every job above passed.
   ci:
     name: ci
     if: always()
-    needs: [check, install, docs, actionlint]
+    needs: [check, install, docs, actionlint, brand]
     runs-on: boxd-public
     timeout-minutes: 5
     steps:

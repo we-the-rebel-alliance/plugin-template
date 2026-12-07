@@ -2,7 +2,7 @@
  * The plugin's one entry: `Plugin.define({ id, setup })`, the host gate, the skills, the accounts and one `register`
  * call.
  *
- * `register` wires doors 1–3 from `handlers`, resolves accounts and generates the access rules. `registerSkills` adds
+ * `register` wires doors 1 to 3 from `handlers`, resolves accounts and generates the access rules. `registerSkills` adds
  * the package's `skills/` files, which OpenCode does not discover on its own. This file never calls `ctx.tool`, `ctx.rpc`
  * or `ctx.permission` itself.
  */
@@ -10,6 +10,7 @@ import { Plugin } from "@opencode/plugin"
 import { accountsOf, createAccountTelemetry } from "@we-the-rebel-alliance/plugin-contract/accounts"
 import { assertHost, register } from "@we-the-rebel-alliance/plugin-contract/register"
 import { registerMcpAccounts } from "./accounts.ts"
+import { grantWiring } from "./grants.ts"
 import { handlersFor } from "./handlers/index.ts"
 import { manifest, maxBytes, packageName, version } from "./manifest.ts"
 import { createProvider } from "./provider/client.ts"
@@ -41,7 +42,11 @@ export default Plugin.define({
       accountTelemetry: createAccountTelemetry(manifest, { version }),
     })
 
-    const registration = await register(context, manifest, handlers)
+    // A host that publishes its action key and keeps durable storage gets a grant verifier, so a commit can run with
+    // the grant a person's confirmation signs. A host that publishes neither gets no verifier: the plugin starts, and
+    // every non-read method stays behind a permission ask.
+    const wiring = grantWiring(context, packageName)
+    const registration = await register(context, manifest, handlers, wiring === undefined ? undefined : { grant: wiring })
     const skillRegistration = await registerSkills(context, skills)
     return async () => {
       await skillRegistration.dispose()

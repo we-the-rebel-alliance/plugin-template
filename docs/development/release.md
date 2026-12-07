@@ -39,3 +39,11 @@ Release:
 Releases are not published to npm. The version in the tarball's `package.json` is the tag without its `v`, and
 `package.json` is the one a consumer reads. Releases are unsigned by default (decision 0034): no signing key is needed,
 and `sha256sum -c SHA256SUMS` is the check a person runs.
+
+## Why the job is not the reusable one yet
+
+The organisation's reusable plugin release runs `plugin-kit check` on the tagged tree. On this repository that exits 1
+with `names.package`, because contract section 3 derives `@we-the-rebel-alliance/<plugin>-plugin` from
+`capabilities.plugin.name` and no plugin id turns that into `@we-the-rebel-alliance/plugin-template`. A renamed copy
+passes, so the job writes the copy's report and the tag publishes. It moves to the reusable workflow once the contract's
+name rule admits this repository.

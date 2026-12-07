@@ -7,8 +7,8 @@
 
 Example is a conforming OpenCode plugin on [plugin-contract](https://github.com/we-the-rebel-alliance/plugin-contract)
 v0: it reads one account's messages through an MCP server that holds the credentials, reports status and probe answers,
-and writes nothing. Every answer comes from a deterministic fake provider, so its tests and its conformance fixture run
-with no network and no sign-in.
+and sends one message after a preview a person confirms. Every answer comes from a deterministic fake provider, so its
+tests and its conformance fixture run with no network and no sign-in.
 
 This repository is a template. Copy it, run `npm ci`, then `scripts/new-plugin.sh <name>`, which renames every
 placeholder. The conformance gate runs on that copy, because the template's own package is named for its repository,
@@ -26,12 +26,15 @@ rewrite for the vendor.
 - **Says what is running.** `status` reports the plugin's version, the OpenCode host, every alias and the one next step.
 - **Serves several aliases at once.** One MCP server per alias, each signed in separately: `example`,
   `example-work` and `example-personal`.
-- **Gives the agent one skill.** The `example` skill says when to read, which account to pass and what each error means.
+- **Sends one message, previewed first.** `plan_send` previews the exact words, the channel they reach and the cost, and
+  `send_message` commits only the plan a person confirmed, then emits `changed` so every app re-reads the feed.
+- **Gives the agent one skill.** The `example` skill says when to read, which account to pass, when to preview a send
+  and what each error means.
 
 ## Contract
 
 - **For:** a conforming OpenCode plugin on plugin-contract v0, whose vendor holds the credentials in an MCP server:
-  one account per alias, one events source and no write.
+  one account per alias, one events source and one write.
 - **Not for:** a real vendor integration as shipped: the provider is fake and every answer is invented. A plugin for a
   real service replaces `src/provider/` and lives in its own `<name>-plugin` repository.
 - **Publishes:** a GitHub Release for each `v<version>` tag with the packed plugin tarball (manifest capabilities
@@ -45,7 +48,8 @@ rewrite for the vendor.
 
 - **No runtime dependency.** The contract is bundled into the committed `dist/index.js`, so an install builds nothing.
 - **No credential in the plugin.** The vendor's MCP server holds it, and OpenCode keys OAuth per server.
-- **Three access levels.** `all`, `ask-changes` and `read-only`, wired through the contract, with no write to gate today.
+- **Three access levels.** `all`, `ask-changes` and `read-only`, wired through the contract. The one write declares
+  `effect: "ask"`, so a person confirms it under `all` and under `ask-changes`; `read-only` refuses it.
 - **Untrusted by default.** Every answer is `trust: "untrusted"`, and the provider screens secrets and instruction-shaped
   text before it delivers an event.
 - **A tested host range.** `>=2.4.1 <2.5.0`, checked before anything registers, with `HOST_UNTESTED` outside it.
@@ -61,14 +65,15 @@ opencode
 
 On first use, ask the agent for the plugin's `status`: it names the version, the OpenCode host, the `default` alias and
 the one next step. The
-[quick start](https://we-the-rebel-alliance.github.io/plugin-template/getting-started/quick-start/) adds an alias and
-reads the first page.
+[quick start](https://we-the-rebel-alliance.github.io/plugin-template/getting-started/quick-start/) adds an alias, reads
+the first page and previews a message.
 
 ## Documentation
 
 - **Getting started:** [installation](https://we-the-rebel-alliance.github.io/plugin-template/getting-started/installation/)
   and [quick start](https://we-the-rebel-alliance.github.io/plugin-template/getting-started/quick-start/).
-- **Guides:** [read messages](https://we-the-rebel-alliance.github.io/plugin-template/guides/read-messages/) and
+- **Guides:** [read messages](https://we-the-rebel-alliance.github.io/plugin-template/guides/read-messages/),
+  [send a message](https://we-the-rebel-alliance.github.io/plugin-template/guides/send-a-message/) and
   [replace the fake provider](https://we-the-rebel-alliance.github.io/plugin-template/guides/replace-the-provider/).
 - **Reference:** [contract](https://we-the-rebel-alliance.github.io/plugin-template/reference/contract/),
   [capabilities](https://we-the-rebel-alliance.github.io/plugin-template/capabilities/),
@@ -94,6 +99,8 @@ reads the first page.
 | `probe` | read | optional | `example.users.get` |
 | `events_list` | read | optional | `example.messages.list`, `example.users.get` |
 | `list_channels` | read | optional | `example.channels.list` |
+| `plan_send` | read | optional | `example.messages.send`, `example.channels.list` |
+| `send_message` | send | optional | `example.messages.send` |
 
 ### Sources
 
@@ -103,11 +110,13 @@ reads the first page.
 
 ### Actions
 
-None.
+| Action | Effect | Preview | Commit |
+|---|---|---|---|
+| `example.messages.send` | notify | `plan_send` | `send_message` |
 
 ### Bus events
 
-None.
+`rpc.example.changed`
 <!-- /generated:capabilities -->
 
 ## Errors
@@ -170,10 +179,10 @@ rules, and [AGENTS.md](AGENTS.md) is the working guide.
 A release is a tag. The version and the `CHANGELOG.md` section are prepared in a
 `chore(release): prepare vX.Y.Z` pull request. The lead runs `npx plugin-kit release <version>` on a `master` commit that
 CI passed, which runs the checks and cuts the tag locally, and the owner pushes the tag. `release.yml` then checks the
-tag, runs the gate, and attaches the tarball, the conformance report and `SHA256SUMS` to the
-[GitHub Release](https://github.com/we-the-rebel-alliance/plugin-template/releases). The report is the renamed copy's,
-because the template's own package cannot pass the contract's name rule. Releases are not published to npm; a consumer
-pins `github:<owner>/plugin-template#v<version>`. The steps are in
+tag against `package.json`, packs the package, writes the renamed copy's `conformance.json` and bare-filename
+`SHA256SUMS`, checks the files against them, and attaches all three to the
+[GitHub Release](https://github.com/we-the-rebel-alliance/plugin-template/releases). Releases are not published to npm; a
+consumer pins `github:<owner>/plugin-template#v<version>`. The steps are in
 [release](https://we-the-rebel-alliance.github.io/plugin-template/development/release/).
 
 ## Licence

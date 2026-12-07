@@ -1,7 +1,7 @@
 /** The handlers, driven through their real entry, with a fixed clock and no host. */
 import { accountsOf, type AccountTelemetry } from "@we-the-rebel-alliance/plugin-contract/accounts"
 import type { UnguardedAgentsResult } from "@we-the-rebel-alliance/plugin-contract/access"
-import type { Bus } from "@we-the-rebel-alliance/plugin-contract/bus"
+import type { Bus, BusEmitResult } from "@we-the-rebel-alliance/plugin-contract/bus"
 import type { MethodCall } from "@we-the-rebel-alliance/plugin-contract/register"
 import { manifest, maxBytes, packageName, version } from "../../src/manifest.ts"
 import { handlersFor, type HandlerRuntime } from "../../src/handlers/index.ts"
@@ -34,11 +34,28 @@ export function runtimeFor(options: Readonly<Record<string, unknown>> = OPTIONS,
   }
 }
 
-/** The bus `register` gives every call; this template emits no event, so a call never reaches it. */
-const bus: Bus = { name: manifest.plugin.name, emit: async () => ({ ok: true }) }
+/** One bus event a call emitted, as the test saw it. */
+export interface Emitted {
+  readonly event: string
+  readonly data: unknown
+}
+
+/** A bus that records each event a handler emits, so a test can prove the `changed` nudge was sent. */
+export function recordingBus(emitted: Emitted[]): Bus {
+  return {
+    name: manifest.plugin.name,
+    emit: async (event: string, data: unknown): Promise<BusEmitResult> => {
+      emitted.push({ event, data })
+      return { ok: true }
+    },
+  } as Bus
+}
+
+/** The bus `register` gives every call; a test that does not read emissions gets a silent one. */
+const silentBus: Bus = { name: manifest.plugin.name, emit: async () => ({ ok: true }) }
 
 /** The call context a handler sees, as `register` builds it. */
-function callFor(account: string, unguardedAgents: UnguardedAgentsResult): MethodCall {
+function callFor(account: string, unguardedAgents: UnguardedAgentsResult, options: { readonly plan?: unknown; readonly bus?: Bus } = {}): MethodCall {
   return {
     sessionID: "ses_test",
     agent: "build",
@@ -47,21 +64,32 @@ function callFor(account: string, unguardedAgents: UnguardedAgentsResult): Metho
     signal: new AbortController().signal,
     progress: async () => undefined,
     account,
-    bus,
+    bus: options.bus ?? silentBus,
+    ...(options.plan === undefined ? {} : { plan: options.plan }),
     unguardedAgents: async () => unguardedAgents,
     door: "tool",
   }
 }
 
+/** Every method the handlers serve. */
+export type Method = "status" | "probe" | "events_list" | "list_channels" | "plan_send" | "send_message"
+
+/** What a commit and a bus test pass beyond the account and the agents. */
+export interface ExtraCall {
+  readonly plan?: unknown
+  readonly bus?: Bus
+}
+
 /** Run one handler with an account and the input `register` would pass. */
 export async function run(
   runtime: HandlerRuntime,
-  method: "status" | "probe" | "events_list" | "list_channels",
+  method: Method,
   input: Readonly<Record<string, unknown>>,
   account = "work",
   unguardedAgents: UnguardedAgentsResult = { ok: true, agents: [] },
+  extra: ExtraCall = {},
 ): Promise<unknown> {
   const handler = handlersFor(runtime)[method]
   if (handler === undefined) throw new Error(`the handler table has no ${method}`)
-  return handler.run(input, callFor(account, unguardedAgents))
+  return handler.run(input, callFor(account, unguardedAgents, extra))
 }

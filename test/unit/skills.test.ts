@@ -26,7 +26,7 @@ test("the template's skill is checked, with its frontmatter name, folded descrip
   assert.ok(skill !== undefined)
   assert.equal(skill.name, "example")
   assert.match(skill.description, /^Read the Example plugin's messages/)
-  assert.match(skill.description, /read-only message history; not for writing/)
+  assert.match(skill.description, /message history, and to send one message after previewing it/)
   assert.match(skill.content, /^# Example\n/)
   assert.equal(skill.content.includes("---"), false)
   assert.equal(skill.path, join(root, "skills", "example", "SKILL.md"))

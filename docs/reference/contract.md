@@ -5,9 +5,9 @@ What this repository is for, what it is not for, what it publishes, what it cons
 asks every repository to state the same five lines; this page is the full version.
 
 - **For:** a conforming OpenCode plugin on plugin-contract v0, whose vendor holds the credentials in an MCP server.
-  It gives a new plugin the accounts mechanism, one events source, a fake provider, the host gate and the skills, so it
-  begins from a working gate rather than an empty directory. Every answer is deterministic and the tests run with no
-  network and no sign-in.
+  It gives a new plugin the accounts mechanism, one events source, one declared action with its preview and commit, a
+  fake provider, the host gate and the skills, so it begins from a working gate rather than an empty directory. Every
+  answer is deterministic and the tests run with no network and no sign-in.
 
 - **Not for:** a real vendor integration as shipped: the provider is fake and every owner, channel and message is
   invented. A plugin for a real service is its own `<name>-plugin` repository, copied from this one, with the vendor's
@@ -17,16 +17,16 @@ asks every repository to state the same five lines; this page is the full versio
 - **Publishes:** a GitHub Release for each `v<version>` tag, holding:
 
   - the packed plugin tarball, whose manifest `capabilities.version` is 1 and which is built on plugin-contract v0;
-  - `conformance.json`, the plugin-kit conformance report for a copy renamed by `scripts/new-plugin.sh`;
-  - `SHA256SUMS`, the SHA-256 digest of each file in the release.
+  - `conformance.json`, the conformance report for a copy renamed by `scripts/new-plugin.sh`;
+  - `SHA256SUMS`, the SHA-256 digest of each file, each named by its bare file name.
 
   Nothing is published to npm; a consumer installs the tarball or pins the tag, as
   `github:we-the-rebel-alliance/plugin-template#v<version>` does. The docs site is published separately to GitHub Pages
   from `master`, not as a release artefact.
 
-  `conformance.json` is the report for a copy renamed by `scripts/new-plugin.sh <name>`, written by
-  `node scripts/check-copy.mjs --json <path>`. The template's own package is named for this repository, so it cannot
-  pass the contract's `<name>-plugin` rule itself; the copy proves that a plugin made from it does.
+  `release.yml` makes the Release itself, because `plugin-kit check` over this tree reports `names.package` until the
+  contract's name rule admits this repository. A copy renamed by `scripts/new-plugin.sh` passes, so the report it
+  publishes is the copy's, and `npm run check` proves it with `node scripts/check-copy.mjs`.
 
 - **Consumes:** from other repositories:
 

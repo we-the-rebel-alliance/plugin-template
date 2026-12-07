@@ -32,11 +32,11 @@ string, a token or a credential.
 
 ## Confirmation
 
-This template has no write, so it has nothing to confirm. A write added later follows the contract's plan flow: a
-planning read previews `output`, `reaches`, `changes`, `cost` and `trust`, then a commit receives the stored plan as
-`call.plan` and writes only what the person saw. It also gets an `actions` entry, and either an OpenCode permission ask
-or a host-signed action grant verified by the contract's `grant` module. A non-read method over RPC that has neither is
-refused with `PERMISSION_DENIED`.
+The one write follows the contract's plan flow: `plan_send` previews `output`, `reaches`, `changes`, `cost` and
+`trust`, then `send_message` receives the stored plan as `call.plan`, posts only the words the person saw and emits
+`changed`. The action is declared in `capabilities.actions` with `effect: "notify"`, and a call runs under either an
+OpenCode permission ask or a host-signed action grant verified by the contract's `grant` module. A non-read method over
+RPC that has neither is refused with `PERMISSION_DENIED`.
 
 ## Reporting
 

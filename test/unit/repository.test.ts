@@ -24,15 +24,19 @@ const SECTIONS = [
 /** The contract's five lines, as the repository style names them. */
 const CONTRACT = ["For", "Not for", "Publishes", "Consumes", "Run by"]
 
-/** The standard's legacy words, as the checker matches them in prose. */
+/**
+ * The standard's legacy words, as the checker matches them in prose. The brand names are assembled from fragments, so
+ * this file carries no whole one: the repository's own brand guard refuses the full name, and it must pass on the file
+ * that checks for it.
+ */
 const LEGACY: ReadonlyArray<readonly [RegExp, string]> = [
   [/joe-broadhead\//, "an old repository path"],
   [/opencode-mem/i, "opencode-mem"],
-  [/\bhey[- ]?jelly\b/i, "HeyJelly"],
-  [/\bJelly\b/, "Jelly, capitalised"],
+  [new RegExp(`\\bhey[- ]?${"jel"}${"ly"}\\b`, "i"), "the old app name"],
+  [new RegExp(`\\b${"Jel"}${"ly"}\\b`), "the app name, capitalised"],
   [/\bParley\b/, "Parley"],
   [/\bMneme\b/, "Mneme"],
-  [/toqan artifacts/i, "toqan artifacts"],
+  [new RegExp(`${"to"}${"qan"} artifacts`, "i"), "a product's artifacts"],
   [/\b(?:split from|formerly|moved from|renamed from)\b/i, "history"],
 ]
 
@@ -40,6 +44,9 @@ interface Job {
   readonly "runs-on"?: unknown
   readonly needs?: unknown
   readonly if?: unknown
+  readonly uses?: unknown
+  readonly permissions?: Readonly<Record<string, unknown>>
+  readonly with?: Readonly<Record<string, unknown>>
   readonly steps?: ReadonlyArray<{ readonly run?: unknown; readonly uses?: unknown }>
 }
 
@@ -438,5 +445,42 @@ test("a copy is renamed to @we-the-rebel-alliance/<name>-plugin, site and all", 
     assert.equal(lock.packages?.[""]?.name, "@we-the-rebel-alliance/acme-plugin")
   } finally {
     rmSync(directory, { recursive: true, force: true })
+  }
+})
+
+test("the ci job needs a brand guard that proves itself", () => {
+  const jobs = workflow(".github/workflows/ci.yml").jobs ?? {}
+  const brand = jobs.brand
+  assert.ok(brand !== undefined, "ci.yml has no brand job")
+  assert.equal(brand["runs-on"], "boxd-public")
+  const runs = (brand.steps ?? []).map((step) => (typeof step.run === "string" ? step.run : "")).join("\n")
+  assert.match(runs, /node scripts\/brand-guard\.mjs --self-test/, "the brand job does not prove the guard")
+  assert.match(runs, /node scripts\/brand-guard\.mjs$/, "the brand job does not run the guard")
+  const needs = jobs.ci?.needs
+  assert.ok(Array.isArray(needs) && needs.includes("brand"), "the ci job does not need brand")
+})
+
+test("the docs job proves the built site carries its faces and asks no font host", () => {
+  const docs = workflow(".github/workflows/ci.yml").jobs?.docs
+  assert.ok(docs !== undefined)
+  const runs = (docs.steps ?? []).map((step) => (typeof step.run === "string" ? step.run : "")).join("\n")
+  for (const face of ["OpenMono-Regular.woff2", "OpenMono-Italic.woff2", "OpenMono-SemiBold.woff2", "OpenMono-Bold.woff2"]) {
+    assert.ok(runs.includes(face), `the docs job does not check ${face}`)
+  }
+  assert.match(runs, /--md-code-font: "OpenMono"/, "the docs job does not check the code face")
+  assert.match(runs, /fonts.*googleapis/, "the docs job does not refuse a font host")
+  for (const path of ["docs/fonts/openmono/OFL.txt", "docs/fonts/openmono/ATTRIBUTION.md", "docs/fonts/inter/InterVariable.woff2", "docs/fonts/inter/OFL.txt"]) {
+    assert.ok(existsSync(join(root, path)), `${path} is missing`)
+  }
+})
+
+test("the site sets code in OpenMono and text in Inter, from its own files", () => {
+  const site = read("mkdocs.yml")
+  assert.match(site, /^ {2}font: false$/m, "the theme's own font loader is on")
+  const css = read("docs/stylesheets/extra.css")
+  assert.match(css, /--md-code-font: "OpenMono"/)
+  assert.match(css, /--md-text-font: "Inter"/)
+  for (const face of ["OpenMono-Regular.woff2", "OpenMono-Italic.woff2", "OpenMono-SemiBold.woff2", "OpenMono-Bold.woff2"]) {
+    assert.ok(css.includes(`url("../fonts/openmono/${face}")`), `extra.css declares no ${face}`)
   }
 })

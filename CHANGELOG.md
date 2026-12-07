@@ -1,19 +1,26 @@
 # Changelog
 
-## 0.0.2 (2026-12-01)
+## 0.0.0 (2026-12-06)
 
-- The plugin runs on plugin-contract v0.1.1 and records the contract's event envelope: a ready account writes
-  `account.signed_in` once, and a repeated state writes nothing.
-- A development install resolves `cross-spawn` 7.1.2, past GHSA-ghv9-86vm-4v8m, so a vulnerable copy is no longer
-  installed.
+The template ships one declared action, self-hosted typefaces and version 0.0.0.
 
-## 0.0.1 (2026-12-01)
+- **One real action:** `example.messages.send` is declared in `capabilities.actions` with `effect: "notify"`, a titled
+  input JSON Schema and a `plan_send` preview that writes nothing, then a `send_message` commit that takes only the
+  plan id, posts exactly the previewed words, emits `changed` and answers `trust: "untrusted"`. The conformance fixture
+  records the preview, the commit and the five grant cases the contract's verifier is proved with.
+- **Bare-filename `SHA256SUMS`:** `release.yml` writes it from inside `release/`, so every line names a bare file, and
+  checks it with `sha256sum -c` before the Release. The job stays the repository's own until the contract's package-name
+  rule lets `plugin-kit check` pass on this tree, which is when it can move to the organisation's reusable release.
+- **Zero npm:** the package stays `"private": true`, and nothing publishes it.
+- **Zero brand words:** no runtime file names a product of ours, and `scripts/brand-guard.mjs` proves it, with a
+  `--self-test` and an empty `scripts/brand-allowlist.json`. `.plugin-kit/forbidden-allow` holds no exception.
+- **OpenMono:** code is set in OpenMono 1.001 and text in Inter 4.1, both self-hosted in `docs/fonts/` with their
+  `OFL.txt` and a pinned `ATTRIBUTION.md`; `theme.font: false` keeps the theme's loader off, and the `docs` job proves
+  the built site carries the faces and asks no font host.
+- **One skill for the whole surface:** the `example` skill says when to read, when to preview a send, and what each
+  refusal means.
 
-- The Release reports the conformance of a copy renamed by `scripts/new-plugin.sh`, so `conformance.json` is a passing
-  report instead of the template's own `names.package` failure. `scripts/check-copy.mjs --json <path>` writes it.
-- `SHA256SUMS` names each release file by its bare name, so `sha256sum -c SHA256SUMS` passes in a download folder.
-
-## 0.0.0 (2026-11-25)
+### The template
 
 - The template: `Plugin.define`, `assertHost`, one `register` call, the `mcp` account mechanism with `work` and
   `personal`, a fake provider, one events source, `status` through `statusAnswer`, `probe`, generated docs and the
@@ -39,3 +46,16 @@
   Pages, with the deploy held to a push to master.
 - `test/unit/repository.test.ts` keeps the README, the site, the workflows and the legacy words in place, and proves a
   renamed copy keeps them too.
+
+## 0.0.2 (2026-12-01)
+
+- The plugin runs on plugin-contract v0.1.1 and records the contract's event envelope: a ready account writes
+  `account.signed_in` once, and a repeated state writes nothing.
+- A development install resolves `cross-spawn` 7.1.2, past GHSA-ghv9-86vm-4v8m, so a vulnerable copy is no longer
+  installed.
+
+## 0.0.1 (2026-12-01)
+
+- The Release reports the conformance of a copy renamed by `scripts/new-plugin.sh`, so `conformance.json` is a passing
+  report instead of the template's own `names.package` failure. `scripts/check-copy.mjs --json <path>` writes it.
+- `SHA256SUMS` names each release file by its bare name, so `sha256sum -c SHA256SUMS` passes in a download folder.

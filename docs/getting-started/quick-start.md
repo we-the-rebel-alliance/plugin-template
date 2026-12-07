@@ -47,3 +47,15 @@ it. A cursor belongs to the account that issued it: `work`'s cursor under `perso
 Ask for `probe` to see the owner and the scopes the sign-in holds. Ask for `list_channels` again when a person confirms
 another channel. The [read messages guide](../guides/read-messages.md) has the whole recipe, and
 [capabilities](../capabilities.md) lists every method.
+
+## 5. Send one message
+
+Ask for `plan_send` with `account`, a channel id from `list_channels`, and the text:
+
+```json
+{ "account": "work", "channel": "C2", "text": "The rollout plan is ready for your review." }
+```
+
+The answer is a plan: it posts nothing, and it names the exact words, the channel they reach and the `planId` that
+commits them. Ask for `send_message` with only that plan id. The [send a message guide](../guides/send-a-message.md) has
+the whole recipe, including what each refusal means.

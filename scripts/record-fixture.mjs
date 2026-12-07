@@ -6,6 +6,9 @@
 // plugin records from two real accounts with `npx plugin-kit record --account <alias>` instead, and deletes this
 // script. A rename runs it once, because a cursor binds the plugin id and therefore changes with the name.
 import { mkdirSync, writeFileSync } from "node:fs"
+import { generateKeyPairSync } from "node:crypto"
+import { manifestHash } from "@we-the-rebel-alliance/plugin-contract/manifest"
+import { signGrant } from "@we-the-rebel-alliance/plugin-contract/grant"
 import { manifest, packageName } from "../src/manifest.ts"
 import { run, runtimeFor } from "../test/support/handlers.ts"
 
@@ -42,6 +45,70 @@ const probe = await run(runtime, "probe", { source: sourceName }, account)
 const suggest = await run(runtime, "list_channels", {}, account)
 const status = await run(runtime, "status", {})
 
+// The one action: a real `notify` write, previewed and then committed. The recorded preview is what a person sees, so
+// it carries the preview fields and not the private channel and words that the commit reads from the stored plan.
+const sendInput = { channel: "C1", text: "A message from the example plugin." }
+const planned = await run(runtime, "plan_send", sendInput, account)
+const preview = {
+  output: planned.output,
+  reaches: planned.reaches,
+  changes: planned.changes,
+  cost: planned.cost,
+  trust: planned.trust,
+}
+// The commit answers `{ output, trust }`: what `act` checks, and what the action's own output describes.
+const commit = await run(runtime, "send_message", { planId: "plan_fixture_send_1" }, account, { ok: true, agents: [] }, { plan: planned })
+
+// The grants the action's host signs: one that verifies, and the four refusals #40 asks every adopter to prove.
+const keyPair = generateKeyPairSync("ed25519")
+const publicKey = keyPair.publicKey.export({ type: "spki", format: "pem" }).toString()
+const nowSeconds = 1_800_000_000
+const audience = packageName
+const consumer = "consumer:fixture"
+const act = "example.messages.send"
+const capability = "example.send_message"
+const manifestDigest = manifestHash(manifest)
+const commitInput = { planId: "plan_fixture_send_1" }
+
+/** One signed grant, for the fixture's own host key. */
+function token(overrides = {}) {
+  return signGrant({
+    key: keyPair.privateKey,
+    kid: "host_2026_12",
+    audience,
+    consumer,
+    capability,
+    account,
+    scope: {},
+    act,
+    input: commitInput,
+    manifest: manifestDigest,
+    iat: nowSeconds - 5,
+    exp: nowSeconds + 55,
+    jti: `example_send_${Math.random().toString(36).slice(2, 10)}`,
+    cfm: true,
+    ...overrides,
+  })
+}
+
+const request = { act, actions: { [act]: "required" }, audience, consumer, capability, account, scope: {}, manifest: manifestDigest, now: nowSeconds }
+const valid = token()
+const wrongaud = token({ audience: "@we-the-rebel-alliance/other-plugin" })
+const expiredtoken = token({ iat: nowSeconds - 120, exp: nowSeconds - 60 })
+const replayed = token()
+const replayedJti = JSON.parse(Buffer.from(replayed.split(".")[1], "base64url").toString("utf8")).jti
+
+const grants = {
+  publicKey,
+  cases: [
+    { name: "valid", token: valid, input: commitInput, request, store: { used: [] }, expect: { ok: true } },
+    { name: "wrong-audience", token: wrongaud, input: commitInput, request, store: { used: [] }, expect: { ok: false, code: "GRANT_AUDIENCE_MISMATCH" } },
+    { name: "digest-mismatch", token: valid, input: { planId: "plan_fixture_other" }, request, store: { used: [] }, expect: { ok: false, code: "GRANT_DIGEST_MISMATCH" } },
+    { name: "expired", token: expiredtoken, input: commitInput, request, store: { used: [] }, expect: { ok: false, code: "GRANT_EXPIRED" } },
+    { name: "replayed", token: replayed, input: commitInput, request, store: { used: [replayedJti] }, expect: { ok: false, code: "GRANT_REPLAYED" } },
+  ],
+}
+
 const fixture = {
   plugin: packageName,
   accounts: {
@@ -72,7 +139,16 @@ const fixture = {
       suggest: { input: { source: sourceName, account }, answer: suggest },
     },
   },
-  events: { emitted: [], status },
+  events: { emitted: ["changed"], status },
+  actions: [
+    {
+      id: "example.messages.send",
+      preview: { answer: preview },
+      commit: { answer: commit },
+    },
+  ],
+  grants,
+  rpc: { inputs: { plan_send: sendInput } },
   namespace: manifest.plugin.summary,
 }
 
