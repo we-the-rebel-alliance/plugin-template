@@ -25,7 +25,7 @@ const root = join(fileURLToPath(import.meta.url), "..", "..")
 /** The names, assembled from fragments so this file never writes one whole. */
 const NAMES = Object.freeze(["jel" + "ly", "to" + "qan", "ru" + "ne"])
 
-/** The two app names. They match anywhere, as `metal`'s guard does: `fooToqan` and `my_jelly_helper` are names too. */
+/** The two app names. They match anywhere, as the platform's guard does: a camelCase or compound identifier is a name too. */
 const SUBSTRING_NAMES = Object.freeze([NAMES[0], NAMES[1]])
 /** The renderer's name. It is a four-letter word inside many others, so it matches at a word edge, plural included. */
 const EDGE_NAMES = Object.freeze([NAMES[2]])
@@ -61,10 +61,10 @@ const TEST_FILE = /(?:[._-](?:test|spec)\.[^/]+|_test\.[^/]+|test_[^/]*\.py)$/
 /**
  * The pattern one name is found by.
  *
- * An app name matches anywhere, in any case, so a camelCase or compound identifier and a path carry it: `fooToqan`,
- * `my_jelly_helper` and `src/toqanHelper.ts` all fail. The renderer's shorter name is a word inside ordinary English
- * (`prune`), so it matches only at a word edge, where an edge is the line's start or end or a byte that is not a letter
- * or a digit, and its plural fails too (as `metal`'s guard specifies).
+ * An app name matches anywhere, in any case, so a camelCase or compound identifier and a path carry it: the self-test
+ * plants one of each. The renderer's shorter name is a four-letter word inside ordinary English (`prune`), so it matches
+ * only at a word edge, where an edge is the line's start or end or a byte that is not a letter or a digit, and its plural
+ * fails too (as the platform's guard specifies).
  */
 const namePattern = (name) =>
   EDGE_NAMES.includes(name)
@@ -167,12 +167,14 @@ function presence(scanRoot) {
   const found = []
   for (const path of runtimeFiles(scanRoot)) {
     const text = readFileSync(join(scanRoot, path), "utf8")
-    const lines = text.includes("\u0000") ? [] : withoutComments(path, text).split("\n")
-    for (const { name } of PATTERNS) {
+    // A NUL byte is a byte the shell cannot hold, never a place a name may hide: read it as a space, so two tokens
+    // either side of it are not joined into one word that matches nothing.
+    const lines = withoutComments(path, text.replaceAll("\u0000", " ")).split("\n")
+    for (const { name, pattern } of PATTERNS) {
       const lower = name.toLowerCase()
-      if (namePattern(name).test(path)) found.push({ path, name: lower, where: "its path" })
+      if (pattern.test(path)) found.push({ path, name: lower, where: "its path" })
       lines.forEach((line, index) => {
-        if (namePattern(name).test(line)) found.push({ path, name: lower, where: `line ${index + 1}` })
+        if (pattern.test(line)) found.push({ path, name: lower, where: `line ${index + 1}` })
       })
     }
   }
@@ -312,17 +314,18 @@ function selfTest() {
     rmSync(join(src, "planted.ts"))
 
     // Each shape a name really takes: a plural, a camelCase compound, a compound with underscores, a path, and an
-    // ordinary English word that merely contains the renderer's four letters, which must pass.
+    // ordinary English word that merely contains the renderer's four letters, which must pass. The labels are neutral
+    // words a reader understands; every planted token is built from the fragments, so this file writes no whole name.
     const shapes = [
-      { name: "runes", text: `export const all = ["${EDGE_NAMES[0]}"]\n`, file: "plural.ts" },
-      { name: "fooToqan", text: `export const holder = foo${SUBSTRING_NAMES[1].slice(0, 1).toUpperCase()}${SUBSTRING_NAMES[1].slice(1)}\n`, file: "camel.ts" },
-      { name: "my_jelly_helper", text: `export const helper = my_${SUBSTRING_NAMES[0]}_helper\n`, file: "compound.ts" },
+      { label: "a plural", text: `export const all = ["${EDGE_NAMES[0]}s"]\n`, file: "plural.ts" },
+      { label: "a camelCase compound", text: `export const holder = prefix${SUBSTRING_NAMES[1].slice(0, 1).toUpperCase()}${SUBSTRING_NAMES[1].slice(1)}\n`, file: "camel.ts" },
+      { label: "a compound with underscores", text: `export const helper = prefix_${SUBSTRING_NAMES[0]}_suffix\n`, file: "compound.ts" },
     ]
     for (const shape of shapes) {
       writeFileSync(join(src, shape.file), shape.text)
       const caught = unpermitted(presence(base), new Map()).some((item) => item.path === `src/${shape.file}`)
       if (!caught) {
-        console.error(`brand-guard --self-test: the planted shape ${shape.name} was not caught`)
+        console.error(`brand-guard --self-test: the planted shape, ${shape.label}, was not caught`)
         failures += 1
       }
       rmSync(join(src, shape.file))
@@ -334,6 +337,14 @@ function selfTest() {
       failures += 1
     }
     rmSync(join(src, `${SUBSTRING_NAMES[1]}Helper.ts`))
+    // A NUL byte is a byte the shell cannot hold, never a hiding place: a name beside one is still a name.
+    writeFileSync(join(src, "nul.ts"), `export const held = "${SUBSTRING_NAMES[1]}\u0000"\n`)
+    if (!unpermitted(presence(base), new Map()).some((item) => item.path === "src/nul.ts")) {
+      console.error("brand-guard --self-test: a name beside a NUL byte was not caught")
+      failures += 1
+    }
+    rmSync(join(src, "nul.ts"))
+
     // An ordinary English word that holds the renderer's letters at no word edge stays clean.
     writeFileSync(join(src, "ordinary.ts"), 'export const trim = (list) => list["prune"]()\n')
     if (unpermitted(presence(base), new Map()).some((item) => item.path === "src/ordinary.ts")) {
@@ -377,7 +388,7 @@ function selfTest() {
     rmSync(join(src, "permitted.ts"))
 
     if (failures === 0) {
-      console.log("brand-guard --self-test: planted names are caught in every shape, a path and a compound included, an ordinary word passes, a comment passes, an active entry passes, a stale entry fails, and a clean file passes")
+      console.log("brand-guard --self-test: planted names are caught in every shape, a path, a compound and a NUL byte included, an ordinary word passes, a comment passes, an active entry passes, a stale entry fails, and a clean file passes")
     }
   } finally {
     rmSync(base, { recursive: true, force: true })

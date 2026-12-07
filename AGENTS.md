@@ -52,9 +52,9 @@ src/provider/             the fake MCP provider; the only place a vendor URL is 
 src/manifest.ts           reads package.json capabilities and checks it with the contract
 src/grants.ts             the host's published action key and the durable single-use ledger `register` verifies with
 src/skills.ts             reads skills/<name>/SKILL.md and registers each with ctx.skill.transform
-test/unit/                accounts, provider, handlers, manifest, notice, skills and repository-style tests
+test/unit/                accounts, provider, handlers, manifest, notice, skills, grants and repository-style tests
 test/conformance/         the recorded fixture replayed through the handlers
-test/host/                the contract's assertHost gate
+test/host/                the contract's assertHost gate, and the action through `act` and the real `setup`
 test/support/             the runtime and call a test drives a handler with
 skills/example/SKILL.md   the agent guide; its frontmatter name is the directory, and its description and body are non-empty
 docs/                     the docs site: index, getting-started/, guides/, reference/, development/ and the generated pages
@@ -138,8 +138,12 @@ runs without an answered ask or a valid grant.
   the test instead of drifting from the recording. It replays the action's recorded preview through `plan_send` and its
   commit through `send_message`, against the plan the preview answers. `npm run fixtures` rebuilds the fake provider's
   recording; a real provider replaces it and the script with `npx plugin-kit record`.
+- `test/unit/grants.test.ts` proves the grant verifier's wiring: the host's published key, the older name it falls back
+  to, the newer name winning when both are published, and the durable ledger spending each grant once.
 - `test/host/act.test.ts` drives the action end to end: `act` previews through the real `register`, writes nothing, the
   host signs a grant, the commit runs and answers `{ output, trust }`, and the next page reads the message it posted.
+- `test/host/entry.test.ts` calls `setup` from `src/index.ts` as OpenCode does, so the grant verifier the entry point
+  passes to `register` is a tested behaviour: without it the commit is refused with `GRANT_INVALID`.
 - `test/host/host.test.ts` proves the contract's `assertHost` gate: a supported host starts, an unsupported one refuses
   with `HOST_UNTESTED`, and `allowUntestedHost` starts it.
 

@@ -121,7 +121,12 @@ function doors(): Doors {
         const held = definition as { readonly methods: Record<string, unknown> }
         const table = handlers as Record<string, (raw: unknown, call: unknown) => Promise<unknown>>
         rpc = {
-          methods: Object.fromEntries(Object.keys(held.methods).map((method) => [method, { input: held.methods[method], handler: table[method]! }])),
+          methods: Object.fromEntries(
+            Object.keys(held.methods).flatMap((method) => {
+              const handler = table[method]
+              return handler === undefined ? [] : [[method, { input: held.methods[method], handler }] as const]
+            }),
+          ),
         }
         return { events: [], dispose: async () => undefined }
       },

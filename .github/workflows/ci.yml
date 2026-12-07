@@ -1,10 +1,11 @@
 name: CI
 
-# Five jobs. `check` runs the whole gate, so it covers lint, typecheck, the committed bundle, tests, the pack check,
+# Six jobs. `check` runs the whole gate, so it covers lint, typecheck, the committed bundle, tests, the pack check,
 # a copy's conformance, docs drift and the forbidden scan. `install` proves the pushed commit installs as a git
 # dependency with OpenCode's own installer, in an isolated HOME. `docs` builds the docs site with `mkdocs build
-# --strict`. `actionlint` checks every workflow against the org's runner labels. `ci` is the required check: it passes
-# only when `check`, `install`, `docs` and `actionlint` all passed.
+# --strict` and proves the built site carries its faces. `actionlint` checks every workflow against the org's runner
+# labels. `brand` runs the brand guard and its self-test. `ci` is the required check: it passes only when `check`,
+# `install`, `docs`, `actionlint` and `brand` all passed.
 #
 # It runs locally too: npm ci --ignore-scripts && npm run check
 #
