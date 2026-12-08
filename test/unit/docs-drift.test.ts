@@ -32,19 +32,25 @@ const manifest = JSON.parse(read("package.json")) as Manifest
 test("every page names the tested OpenCode release the manifest lists, and no older one as the tested host", () => {
   const tested = manifest.capabilities?.plugin?.host?.tested ?? []
   assert.ok(tested.length > 0, "package.json capabilities.plugin.host.tested is empty")
-  const pagesText = pages().map((page) => ({ page, text: read(page) }))
-  // A page that says what the plugin was tested on must say one of the manifest's releases.
-  for (const { page, text } of pagesText) {
-    for (const match of text.matchAll(/tested on `?(\d+\.\d+\.\d+)`?/g)) {
-      const release = match[1] ?? ""
-      assert.ok(tested.includes(release), `${page} says it was tested on ${release}, and the manifest lists ${tested.join(", ")}`)
-    }
+  // The pinned host packages are the tested release: a bump that moves one and not the other is drift.
+  for (const name of ["@opencode/plugin", "@opencode/sdk"]) {
+    assert.ok(tested.includes(String(manifest.devDependencies?.[name])), `package.json pins ${name} ${String(manifest.devDependencies?.[name])}, and the manifest tests ${tested.join(", ")}`)
   }
-  // `@opencode/plugin` and `@opencode/sdk` are the versions the pages may name; both are the tested release.
+  const pagesText = pages().map((page) => ({ page, text: read(page) }))
+  // Every shape a page names one release in: what it was tested on, the two host packages, the install smoke test and
+  // a "real OpenCode X host". A range such as `>=2.4.1 <2.5.0` carries a `>=` or `<` before the number, so it is not
+  // read as a single release, and `CHANGELOG.md` is not a page.
+  const shapes = [
+    /tested on `?(\d+\.\d+\.\d+)`?/g,
+    /@opencode\/(?:plugin|sdk)`? (\d+\.\d+\.\d+)/g,
+    /(?:installs?|real) OpenCode `?(\d+\.\d+\.\d+)`?/g,
+  ]
   for (const { page, text } of pagesText) {
-    for (const match of text.matchAll(/@opencode\/(?:plugin|sdk)`? (\d+\.\d+\.\d+)/g)) {
-      const release = match[1] ?? ""
-      assert.ok(tested.includes(release), `${page} names @opencode ${release}, and the manifest tests ${tested.join(", ")}`)
+    for (const shape of shapes) {
+      for (const match of text.matchAll(shape)) {
+        const release = match[1] ?? ""
+        assert.ok(tested.includes(release), `${page} names OpenCode ${release}, and the manifest tests ${tested.join(", ")}`)
+      }
     }
   }
 })
@@ -93,15 +99,29 @@ test("every page reads the page it links to, and the docs site names every page"
       assert.ok(existsSync(join(dirname(join(root, file)), path)), `${file} links to ${link}, which does not exist`)
     }
   }
+
+  // The nav names every page a reader is meant to find. `docs/fonts/*/ATTRIBUTION.md` is deliberate: it is the face's
+  // own licence record, beside the face, not a page the site sends a reader to.
+  const nav = [...read("mkdocs.yml").matchAll(/:\s*([\w./-]+\.md)\s*$/gm)].map((match) => match[1] ?? "")
+  assert.ok(nav.length > 0, "mkdocs.yml names no page in its nav")
+  const navved = new Set(nav)
+  const unnavved = readdirSync(join(root, "docs"), { recursive: true, encoding: "utf8" })
+    .filter((path) => path.endsWith(".md"))
+    .filter((path) => !/^fonts\/.+\/ATTRIBUTION\.md$/.test(path))
+    .filter((path) => !navved.has(path))
+  assert.deepEqual(unnavved, [], "docs/ holds a page mkdocs.yml's nav does not name")
+  for (const page of navved) assert.ok(existsSync(join(root, "docs", page)), `mkdocs.yml's nav names docs/${page}, which does not exist`)
 })
 
-test("every suite under test/ is named on the testing page", () => {
+test("every suite under test/ is named on the testing page, and in AGENTS.md", () => {
   const suites = readdirSync(join(root, "test"), { recursive: true, encoding: "utf8" })
     .filter((path) => path.endsWith(".test.ts"))
     .map((path) => `test/${path}`)
   assert.ok(suites.length > 0, "test/ holds no suite")
-  const page = read("docs/development/testing.md")
-  for (const suite of suites) assert.ok(page.includes(suite), `docs/development/testing.md does not name ${suite}`)
+  for (const page of ["docs/development/testing.md", "AGENTS.md"]) {
+    const text = read(page)
+    for (const suite of suites) assert.ok(text.includes(suite), `${page} does not name ${suite}`)
+  }
 })
 
 test("the events guide describes the page the handlers answer", () => {
@@ -110,4 +130,17 @@ test("the events guide describes the page the handlers answer", () => {
   // fails a read, so the field it fills is `refused`, and the guide may not call a refusal a failure.
   assert.match(guide, /`refused`/, "docs/guides/read-messages.md does not name the page's refused list")
   assert.doesNotMatch(guide, /refuses it into `failed`/, "docs/guides/read-messages.md puts a refusal in failed[]")
+})
+
+test("the errors page says what the generated errors table says", () => {
+  const generated = /<!-- generated:errors -->([\s\S]*?)<!-- \/generated:errors -->/.exec(read("README.md"))?.[1] ?? ""
+  const rows = (block: string): Map<string, string> =>
+    new Map([...block.matchAll(/^\| `([A-Z_]+)` \| (.+?) \|$/gm)].map((match) => [match[1] ?? "", match[2] ?? ""]))
+  const table = rows(generated)
+  assert.ok(table.size > 0, "README.md has no generated errors table")
+  const page = rows(read("docs/reference/errors.md"))
+  for (const [code, meaning] of table) {
+    assert.equal(page.get(code), meaning, `docs/reference/errors.md's ${code} does not say what the contract's table says`)
+  }
+  assert.equal(page.size, table.size, "docs/reference/errors.md names a code the contract's table does not")
 })

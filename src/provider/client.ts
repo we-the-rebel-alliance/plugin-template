@@ -25,7 +25,7 @@ import {
 import type { Owner } from "@we-the-rebel-alliance/plugin-contract/manifest"
 
 /** The provider's one endpoint. A real plugin names its vendor's MCP URL here, once. */
-export const MCP_URL = "https://mcp.example.test"
+const MCP_URL = "https://mcp.example.test"
 
 /** The MCP server URL for one account's server, such as `example-work`. */
 export function mcpServerUrl(name: string): string {

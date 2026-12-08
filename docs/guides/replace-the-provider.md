@@ -5,8 +5,9 @@ handlers, the answer checks, the error map, the docs. Replacing that file turns 
 
 ## The one file
 
-`src/provider/client.ts` exports `MCP_URL`, `mcpServerUrl`, `SOURCE`, `SCOPE_KEYS`, `createProvider` and the types the
-handlers use. The fake answers are invented; a connector answers from the vendor's MCP server instead.
+`src/provider/client.ts` exports `mcpServerUrl`, `SOURCE`, `SCOPE_KEYS`, `createProvider` and the types the handlers
+use. The fake answers are invented; a connector answers from the vendor's MCP server instead. The endpoint itself is
+module-local: name the vendor's URL there once, and every account's server URL follows from it.
 
 Keep the contract's shape:
 
@@ -39,7 +40,8 @@ a workspace. A profile the vendor does not need stays empty.
 - `test/conformance/fixture.test.ts` replays `fixtures/conformance.json` through the handlers. Record it again with
   `npx plugin-kit record --account work` and `--account personal`, which redacts credentials, emails, phone numbers and
   home directories before writing.
-- `test/host/host.test.ts` keeps the host gate and the skill registration; it needs no change.
+- `test/host/host.test.ts` keeps the host gate, and `test/host/skills.test.ts` keeps the skill registration; neither
+  needs a change.
 
 ## The docs
 

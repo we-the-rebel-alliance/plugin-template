@@ -52,9 +52,12 @@ src/provider/             the fake MCP provider; the only place a vendor URL is 
 src/manifest.ts           reads package.json capabilities and checks it with the contract
 src/grants.ts             the host's published action key and the durable single-use ledger `register` verifies with
 src/skills.ts             reads skills/<name>/SKILL.md and registers each with ctx.skill.transform
-test/unit/                accounts, provider, handlers, manifest, notice, skills, grants and repository-style tests
+test/unit/                one suite per unit and one for the repository style: accounts, providers, handlers, manifest,
+                          notice, skills, grants, the lockfile, telemetry, the docs' drift from their sources, and the
+                          repository itself
 test/conformance/         the recorded fixture replayed through the handlers
-test/host/                the contract's assertHost gate, and the action through `act` and the real `setup`
+test/host/                the contract's assertHost gate, the action through `act`, the entry point's `setup`, and the
+                          skills loaded in a real OpenCode host
 test/support/             the runtime and call a test drives a handler with
 skills/example/SKILL.md   the agent guide; its frontmatter name is the directory, and its description and body are non-empty
 docs/                     the docs site: index, getting-started/, guides/, reference/, development/ and the generated pages
@@ -134,6 +137,18 @@ runs without an answered ask or a valid grant.
 - `test/unit/provider.test.ts` proves the fake provider's pages, cursors, scope, `maxBytes` fit and refusals.
 - `test/unit/handlers.test.ts` drives every handler and checks the answers with the contract's own consumer check.
 - `test/unit/manifest.test.ts` proves the package name, the aliases and that the handler table matches `methods`.
+- `test/unit/notice.test.ts` proves every package inlined into the bundle carries its verbatim licence in `NOTICE`.
+- `test/unit/lockfile.test.ts` proves no installed `cross-spawn` sits below the advisory's floor, and the override keeps
+  it there.
+- `test/unit/telemetry.test.ts` proves a ready account writes one sign-in event and a repeated state writes none.
+- `test/unit/skills.test.ts` proves every skill file parses, its frontmatter folds or keeps as YAML says, a malformed
+  file is refused, and `registerSkills` adds each one.
+- `test/unit/docs-drift.test.ts` proves every page names the tested OpenCode release, the contract release and commit and
+  a version placeholder the release marks, that links and the site's nav resolve, and that every suite is on the testing
+  page. It reads each fact from `package.json`, `package-lock.json`, the tree and the page, so a bump that misses a page
+  fails here.
+- `test/unit/repository.test.ts` proves the README's sections and contract, the docs site's shape, the workflows and the
+  legacy words, and that a renamed copy keeps them.
 - `test/conformance/fixture.test.ts` replays `fixtures/conformance.json` through the handlers, so a changed answer fails
   the test instead of drifting from the recording. It replays the action's recorded preview through `plan_send` and its
   commit through `send_message`, against the plan the preview answers. `npm run fixtures` rebuilds the fake provider's
@@ -146,6 +161,7 @@ runs without an answered ask or a valid grant.
   passes to `register` is a tested behaviour: without it the commit is refused with `GRANT_INVALID`.
 - `test/host/host.test.ts` proves the contract's `assertHost` gate: a supported host starts, an unsupported one refuses
   with `HOST_UNTESTED`, and `allowUntestedHost` starts it.
+- `test/host/skills.test.ts` loads every skill in a real OpenCode 2.4.5 host and checks the description it registered.
 
 ## Docs
 
