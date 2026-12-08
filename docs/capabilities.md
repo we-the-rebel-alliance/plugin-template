@@ -7,7 +7,7 @@ Every method, source, action and bus event the manifest declares.
 
 | Method | Class | Accounts | Operations |
 |---|---|---|---|
-| `status` | read | none | — |
+| `status` | read | none | none |
 | `probe` | read | optional | `example.users.get` |
 | `events_list` | read | optional | `example.messages.list`, `example.users.get` |
 | `list_channels` | read | optional | `example.channels.list` |

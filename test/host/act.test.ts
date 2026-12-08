@@ -31,7 +31,7 @@ const CONSUMER = "consumer:test"
 const NOW = 1_800_000_000
 
 /** The installed manifest, as an app reads it from disk: the action's declared output is what `act` checks. */
-const read = readInstalledManifest(fileURLToPath(new URL("../..", import.meta.url)), { version: "0.0.0" })
+const read = readInstalledManifest(fileURLToPath(new URL("../..", import.meta.url)), { version: "0.0.3" })
 assert.equal(read.ok, true, read.ok ? "" : read.problems.join("; "))
 if (!read.ok) throw new Error("fixtures")
 const installed = read.value
@@ -157,8 +157,8 @@ function handlers(): HandlerTable {
   if (!plan.ok) throw new Error("fixtures")
   return handlersFor({
     manifest,
-    version: "0.0.0",
-    hostVersion: "2.4.1",
+    version: "0.0.3",
+    hostVersion: "2.4.5",
     accounts: plan.value.accounts,
     maxBytes,
     provider: createProvider({ plugin: manifest.plugin.name, package: packageName }),

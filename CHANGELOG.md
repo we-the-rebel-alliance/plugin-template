@@ -1,5 +1,26 @@
 # Changelog
 
+## 0.0.3 (2026-12-08)
+
+Moves the template to OpenCode 2.4.5 and plugin-contract v0.4.3, and makes its version assertions follow `package.json`
+so a bump cannot leave a test behind.
+
+- **OpenCode 2.4.5:** `@opencode/plugin` and `@opencode/sdk` move from 2.4.1 to 2.4.5, and `capabilities.plugin.host.tested`
+  names `2.4.5`. The host range stays `>=2.4.1 <2.5.0`, so a 2.4.1 install still starts. The CI install smoke test
+  installs 2.4.5, and `.github/workflows/ci.yml` sets `NODE_EXTRA_CA_CERTS` to the runner's CA bundle because the
+  `boxd-public` runner intercepts TLS.
+- **plugin-contract v0.4.3:** the pin moves from v0.1.1 to v0.4.3 over `git+https://`, the wave that trusts RPC output
+  schemas, makes a declined change final (P0-4), names a commit `commit_<action>` (P1-3), keeps a `share_*` method that
+  only previews as class `read`, and adds `AutomationApi.run` for 2.4.5. `NOTICE` names the new contract version with its
+  verbatim licence, and the regenerated `fixtures/conformance.json` records the new manifest hash and host.
+- **The docs tables say `none`:** the generated method, configuration and automation tables now write `none` in an empty
+  cell instead of an em dash, which is what `plugin-kit docs` produces from v0.4.1 on.
+- **The version is read, not restated:** the manifest, status and fixture tests read `package.json` or the recorded
+  answer, so the next bump changes one line. `test/host/*` and `test/support/handlers.ts` name 2.4.5 as the tested host.
+- **The workflows keep their pins:** the reusable workflows and the release stay as they are, and `.github` itself is not
+  called here.
+- `package.json`, `package-lock.json`, the built `dist/index.js` and this changelog name version 0.0.3.
+
 ## 0.0.0 (2026-12-06)
 
 The template ships one declared action, self-hosted typefaces and version 0.0.0.

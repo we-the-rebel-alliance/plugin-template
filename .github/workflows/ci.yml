@@ -22,6 +22,11 @@ on:
 permissions:
   contents: read
 
+# The public runner intercepts TLS, so Node and curl need the system trust store to reach GitHub and opencode.ai. The
+# file exists on the Ubuntu runner and nowhere else, so a runner without it is unaffected.
+env:
+  NODE_EXTRA_CA_CERTS: /etc/ssl/certs/ca-certificates.crt
+
 concurrency:
   group: ci-${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: ${{ github.ref != 'refs/heads/master' }}
@@ -58,7 +63,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - name: Install OpenCode 2.4.1 in an isolated HOME
+      - name: Install OpenCode 2.4.5 in an isolated HOME
         env:
           # Keep OpenCode's binary, config, cache, data and state out of the runner's home.
           HOME: ${{ runner.temp }}/plugin-home
@@ -71,7 +76,7 @@ jobs:
           set -euo pipefail
           mkdir -p "$HOME" "$XDG_CONFIG_HOME" "$XDG_CACHE_HOME" "$XDG_DATA_HOME" "$XDG_STATE_HOME" "$XDG_RUNTIME_DIR"
           chmod 700 "$XDG_RUNTIME_DIR"
-          curl -fsSL https://opencode.ai/v2/install | bash -s -- --version 2.4.1 --no-modify-path
+          curl -fsSL https://opencode.ai/v2/install | bash -s -- --version 2.4.5 --no-modify-path
           "$HOME/.opencode/bin/opencode" --version
       - name: Install the pushed commit as an OpenCode plugin
         env:
