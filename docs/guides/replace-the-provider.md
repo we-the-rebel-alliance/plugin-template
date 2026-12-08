@@ -10,7 +10,7 @@ handlers use. The fake answers are invented; a connector answers from the vendor
 
 Keep the contract's shape:
 
-- `eventsListResult` builds a page with `events`, `cursor`, `more` and `failed`;
+- `eventsListResult` builds a page with `events`, `cursor`, `more` and `refused`;
 - `encodeBoundCursor` and `decodeBoundCursor` bind the cursor to the plugin, source, account and scope;
 - `screenEvents` refuses an item that holds a secret or instruction-shaped text;
 - `fitPage` bounds a page by the call's `limit` and the source's `maxBytes`;

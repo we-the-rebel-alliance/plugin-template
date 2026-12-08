@@ -25,12 +25,16 @@ npm run check
 | `npm run bundle` | `dist/index.js` is bundled from `src/index.ts` with esbuild |
 | `npm test` | the unit tests, the recorded fixture and the `assertHost` gate |
 | `npm run pack` | the tarball holds `package.json`, `dist/index.js`, the skill, the assets, `README.md`, `LICENSE` and `NOTICE` |
-| `plugin-kit check` | conformance T0 and T1, the doc file set, the forbidden patterns and no bundled kit |
 | `plugin-kit docs --check` | every generated doc section matches the manifest |
+| `node scripts/check-copy.mjs` | a copy renamed by `scripts/new-plugin.sh` passes `plugin-kit check` |
+
+`plugin-kit check` runs on the copy, not on this tree: the template's own package is named for its repository, and the
+contract derives a package from the plugin id, so `check: failed (names.package)` is this repository's expected result.
 
 CI runs the same steps in a job named `check`. A second job, `install`, installs the pushed commit with OpenCode's own
 installer in an isolated HOME and proves the installed package carries `dist/index.js`. A third job, `docs`, builds the
-documentation site with `mkdocs build --strict`, and the required `ci` job passes only when all three did.
+documentation site with `mkdocs build --strict`. `actionlint` checks the workflows and `brand` runs the brand guard; the
+required `ci` job passes only when all five did.
 
 ## The documentation site
 
@@ -50,7 +54,7 @@ run `npm run docs` after a manifest change.
 
 `dist/index.js` is committed. The contract's rule is that a tag installs with no build, and that is also what npm
 requires of a git dependency: npm prepares a repository that declares a `build`, `prepare`, `prepack`, `preinstall`,
-`install` or `postinstall` script by running `npm install` inside it, and OpenCode 2.4.1's bundled npm cannot do that,
+`install` or `postinstall` script by running `npm install` inside it, and OpenCode's bundled npm cannot do that,
 so the install fails with `git dep preparation failed`. The template therefore has no such script, ships the bundle in
 `dist/`, and CI runs `npm run bundle && git diff --exit-code dist/` so the committed file is exactly the one the sources
 produce. Run `npm run bundle` after changing `src/`, commit the result with the change, and never edit `dist/` by hand.
@@ -63,7 +67,7 @@ is not inlined, or when a licence text is not verbatim. Add the block when you a
 ## The contract pin
 
 `package.json` pins the contract to
-`git+https://github.com/we-the-rebel-alliance/plugin-contract.git#v0.1.1`. Move the pin to the contract's next release
+`git+https://github.com/we-the-rebel-alliance/plugin-contract.git#v0.4.3`. Move the pin to the contract's next release
 tag; never follow a branch. Never copy a contract module into this repository.
 
 The committed `package-lock.json` records the contract's repository over `git+https`, so a fresh `npm ci` needs no SSH

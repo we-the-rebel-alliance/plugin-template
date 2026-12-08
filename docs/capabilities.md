@@ -40,7 +40,8 @@ Every method, source, action and bus event the manifest declares.
 - **`events_list`** reads the `messages` source for one account, oldest first, within the confirmed channels. A cursor is
   bound to the plugin, source, account and scope; another account's cursor is `CURSOR_INVALID`. One page is bounded by
   the call's `limit` and the source's `maxBytes`.
-- **`list_channels`** is the bind-time read behind the source's scope. It lists at most 64 channels, each `{ id, label }`.
+- **`list_channels`** is the bind-time read behind the source's scope. It lists the channels a person may confirm, each
+  `{ id, label }`.
 - **The source** is `example.messages`: an events feed of `message` items, private, free, 64 KB per answer. Its URLs are
   on `files.example.com`.
 - **One action and one bus event.** `example.messages.send` is the write: `plan_send` previews `output`, `reaches`,

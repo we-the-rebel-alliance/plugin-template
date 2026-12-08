@@ -13,7 +13,8 @@ the suggested interval; the provider's own floor, when it states one, is the min
 
 1. Read `tools.example.events_list` with the account and the cursor saved by the previous run.
 2. Apply the page's events, then save the `cursor` it answers in the automation's state.
-3. If `failed` is not empty, keep the old cursor: a failed event holds the read back.
+3. If `refused` is not empty, advance past those events: they are never delivered. If `failed` is not empty, keep the
+   old cursor instead, because a failed read holds the cursor back.
 4. Read again on the suggested cadence. `more: true` means another page is ready now, not that the source is done.
 
 ```ts

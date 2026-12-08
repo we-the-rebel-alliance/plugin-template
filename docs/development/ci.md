@@ -8,7 +8,7 @@ fork waits for approval before it runs there.
 | Job | Does |
 |---|---|
 | `check` | `npm ci --ignore-scripts`, then `npm run check`, which is lint, typecheck, the bundle diff, the tests, the pack check, the docs check and the conformance check |
-| `install` | installs OpenCode 2.4.1 in an isolated `HOME` and the pushed commit as a plugin, then proves the package carries `dist/index.js` |
+| `install` | installs OpenCode 2.4.5 in an isolated `HOME` and the pushed commit as a plugin, then proves the package carries `dist/index.js` |
 | `docs` | builds the site with `mkdocs build --strict` |
 | `actionlint` | checks every workflow, with the org's runner labels named in `.github/actionlint.yaml` |
 | `brand` | runs `scripts/brand-guard.mjs --self-test`, then the guard, so no runtime file names a product of ours |

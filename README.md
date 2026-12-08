@@ -39,8 +39,8 @@ rewrite for the vendor.
   real service replaces `src/provider/` and lives in its own `<name>-plugin` repository.
 - **Publishes:** a GitHub Release for each `v<version>` tag with the packed plugin tarball (manifest capabilities
   version 1, on plugin-contract v0), its `conformance.json` and `SHA256SUMS`; nothing to npm.
-- **Consumes:** `@we-the-rebel-alliance/plugin-contract` v0.1.1, pinned in `package-lock.json` at commit
-  `a6d5e94509995a05c24724564a5beebfc176fad0`; OpenCode's `@opencode/plugin` and `@opencode/sdk` 2.4.1, pinned exactly
+- **Consumes:** `@we-the-rebel-alliance/plugin-contract` v0.4.3, pinned in `package-lock.json` at commit
+  `a1c2ddc6f4337d061285081cb70a884ce8891f90`; OpenCode's `@opencode/plugin` and `@opencode/sdk` 2.4.5, pinned exactly
   in `devDependencies`. It has no runtime dependency: the contract modules are bundled into `dist/index.js`.
 - **Run by:** the plugin repositories that start from it; `deploy` does not run it.
 
@@ -52,7 +52,8 @@ rewrite for the vendor.
   `effect: "ask"`, so a person confirms it under `all` and under `ask-changes`; `read-only` refuses it.
 - **Untrusted by default.** Every answer is `trust: "untrusted"`, and the provider screens secrets and instruction-shaped
   text before it delivers an event.
-- **A tested host range.** `>=2.4.1 <2.5.0`, checked before anything registers, with `HOST_UNTESTED` outside it.
+- **A tested host range.** `>=2.4.1 <2.5.0`, tested on 2.4.5 and checked before anything registers, with
+  `HOST_UNTESTED` outside it.
 - **Generated docs.** The capability and error tables in this README come from `package.json` `capabilities`.
 - **One recorded fixture.** The conformance answers replay through the handlers, so an answer cannot drift.
 
@@ -158,8 +159,8 @@ npm run check
 npm run test
 ```
 
-`npm run check` is the gate CI runs: lint, typecheck, the bundle diff, the tests, the pack check, `plugin-kit check` and
-`plugin-kit docs --check`. `npm run test` runs the tests alone.
+`npm run check` is the gate CI runs: lint, typecheck, the bundle diff, the tests, the pack check, `plugin-kit docs --check`
+and the renamed copy's conformance check. `npm run test` runs the tests alone.
 
 Build the documentation site the way CI does:
 
@@ -170,7 +171,7 @@ python3 -m venv .venv
 ```
 
 `package.json` pins the contract to
-`git+https://github.com/we-the-rebel-alliance/plugin-contract.git#v0.1.1`: move the pin to the contract's next release
+`git+https://github.com/we-the-rebel-alliance/plugin-contract.git#v0.4.3`: move the pin to the contract's next release
 tag, and never follow a branch. [CONTRIBUTING.md](CONTRIBUTING.md) has the layout, the conventions and the pull request
 rules, and [AGENTS.md](AGENTS.md) is the working guide.
 
