@@ -110,7 +110,7 @@ function withoutTemplate(text) {
   next = next.replace(/; after `scripts\/new-plugin\.sh`, it runs for you when\s+the dependencies are installed\./g, ".")
   next = next.replace(/^scripts\/new-plugin\.sh .*\n/m, "")
   next = next.replace(/^scripts\/check-copy\.mjs .*\n/m, "")
-  next = next.replace(/This template has no release tag\. A copy installs from its own tag once it is released:/g, "This plugin installs from its own release tag:")
+  next = next.replace(/This template is the demonstration: it has no plugin of its own to install\. A copy installs from its own release tag:/g, "This plugin installs from its own release tag:")
   // A line wrap between the article and "template" must not hide the phrase from the replacements below.
   next = next.replace(/\b(The|the|This|this)[ \t]*\n[ \t]*(template)/g, "$1 $2")
   next = next.replace(/\bThe template's\b/g, "The plugin's")

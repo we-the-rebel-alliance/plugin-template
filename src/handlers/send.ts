@@ -15,7 +15,7 @@ import type { HandlerRuntime } from "./index.ts"
 const TEXT_LIMIT = 4000
 
 /** The input the action, its preview and its tool all take. Every property carries a `title`. */
-export const SEND_INPUT: JsonSchema = {
+const SEND_INPUT: JsonSchema = {
   type: "object",
   properties: {
     channel: { type: "string", title: "Channel", minLength: 1, maxLength: 64, description: "The channel to post in, one of the ids list_channels answers." },
@@ -26,7 +26,7 @@ export const SEND_INPUT: JsonSchema = {
 }
 
 /** The action's `output`: the message as the provider holds it. The preview answers what it can; the commit adds the id. */
-export const SEND_MESSAGE: JsonSchema = {
+const SEND_MESSAGE: JsonSchema = {
   type: "object",
   properties: {
     account: { type: "string", title: "Account", description: "The alias the message was sent from." },

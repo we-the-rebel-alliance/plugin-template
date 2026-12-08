@@ -19,7 +19,7 @@ The release is a `0.0.x` version: `plugin-kit release` accepts nothing else whil
 The lead runs the release on `master`, level with `origin/master` and with nothing uncommitted:
 
 ```sh
-npx plugin-kit release 0.0.1
+npx plugin-kit release <version>
 ```
 
 It runs the whole gate, checks the version and the changelog section, and cuts an annotated tag locally. It pushes

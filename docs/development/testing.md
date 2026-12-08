@@ -22,12 +22,17 @@ the pack check, the docs check and the conformance check.
 | `test/unit/handlers.test.ts` | every handler, its answer checked by the contract's own consumer check, and the preview-then-commit pair with the `changed` nudge |
 | `test/unit/manifest.test.ts` | the package name, the aliases, and the handler table matching `capabilities.methods` |
 | `test/unit/notice.test.ts` | every package inlined into the bundle has its licence in `NOTICE` |
-| `test/unit/skills.test.ts` | the skill files parse, and each description survives a real host registration |
+| `test/unit/lockfile.test.ts` | no installed `cross-spawn` below the advisory's floor, and the override that keeps it there |
+| `test/unit/telemetry.test.ts` | one sign-in event for a ready account, and none when the state repeats |
+| `test/unit/skills.test.ts` | every skill file parses, its frontmatter is folded or literal as YAML says, a malformed file is refused, and `registerSkills` adds each one |
 | `test/unit/grants.test.ts` | the grant verifier's published key, its older-name fallback, and the single-use ledger |
+| `test/unit/repository.test.ts` | the README's sections and contract, every local link, the docs site's shape, the workflows and the legacy words, here and in a renamed copy |
+| `test/unit/docs-drift.test.ts` | every page names the tested OpenCode release, the contract release and commit, and the version the release marks, links resolve, and each suite is on this page |
 | `test/conformance/fixture.test.ts` | the recorded answers, the action's preview and commit, and the emitted events replay through the handlers, so an answer cannot drift |
 | `test/host/act.test.ts` | the action through `act` and the real `register`: a preview that writes nothing, a granted commit answering `{ output, trust }`, the write in the feed, and a spent plan refused |
 | `test/host/entry.test.ts` | `setup` from `src/index.ts`: the entry point passes the grant verifier, so a commit without it is `GRANT_INVALID` |
 | `test/host/host.test.ts` | the host gate: a tested host starts, an untested one is refused, `allowUntestedHost` starts it |
+| `test/host/skills.test.ts` | every skill loads in a real OpenCode 2.4.5 host, with the description it wrote |
 
 `test/support/` holds the runtime and the call a handler test drives, so a test builds one call and not a whole plugin.
 
@@ -44,6 +49,6 @@ npx plugin-kit record --account personal
 
 ## The real host
 
-`test/unit/skills.test.ts` registers every skill with the real `@opencode/plugin` 2.4.1 host, not a stub, so a skill
-OpenCode would reject fails the test. CI's `install` job goes further: it installs OpenCode 2.4.1 and the pushed commit
+`test/host/skills.test.ts` registers every skill with the real `@opencode/plugin` 2.4.5 host, not a stub, so a skill
+OpenCode would reject fails the test. CI's `install` job goes further: it installs OpenCode 2.4.5 and the pushed commit
 with OpenCode's own installer, then proves the installed package carries `dist/index.js`.

@@ -5,7 +5,7 @@ import { refuseSource } from "./shared.ts"
 import { SOURCE } from "../provider/client.ts"
 import type { HandlerRuntime } from "./index.ts"
 
-/** `list_channels`: the channels of one account, at most 64, each `{ id, label }`. */
+/** `list_channels`: the channels of one account, each `{ id, label }`. */
 export function listChannelsHandler(runtime: HandlerRuntime): MethodHandler {
   return {
     description: "List the channels a person may confirm for the messages source.",
