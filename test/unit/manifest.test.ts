@@ -1,4 +1,5 @@
 import assert from "node:assert/strict"
+import { readFileSync } from "node:fs"
 import { test } from "node:test"
 import { accountName, accountsOf } from "@we-the-rebel-alliance/plugin-contract/accounts"
 import { checkManifest, manifestHash } from "@we-the-rebel-alliance/plugin-contract/manifest"
@@ -10,7 +11,8 @@ import { runtimeFor } from "../support/handlers.ts"
 test("the package is named for its repository, and the manifest keeps the plugin id", () => {
   assert.equal(manifest.plugin.name, "example")
   assert.equal(packageName, "@we-the-rebel-alliance/plugin-template")
-  assert.equal(version, "0.0.0")
+  const pkg = JSON.parse(readFileSync(new URL("../../package.json", import.meta.url), "utf8")) as { version: string }
+  assert.equal(version, pkg.version)
   assert.equal(checkManifest(manifest).ok, true)
   assert.match(manifestHash(manifest), /^sha256:[0-9a-f]{64}$/)
 })

@@ -1,4 +1,5 @@
 import assert from "node:assert/strict"
+import { readFileSync } from "node:fs"
 import { test } from "node:test"
 import { SourceError } from "@we-the-rebel-alliance/plugin-contract/events"
 import { findSource } from "@we-the-rebel-alliance/plugin-contract/manifest"
@@ -24,10 +25,11 @@ function answerOf(value: unknown): Record<string, unknown> {
 test("status names the plugin, its host, both accounts and no unguarded agent", async () => {
   const answer = answerOf(await run(runtime, "status", {}))
   assert.equal(answer.name, "example")
-  assert.equal(answer.version, "0.0.0")
+  const pkg = JSON.parse(readFileSync(new URL("../../package.json", import.meta.url), "utf8")) as { version: string }
+  assert.equal(answer.version, pkg.version)
   assert.equal(answer.state, "ready")
   assert.equal(answer.nextStep, null)
-  assert.deepEqual(answer.host, { version: "2.4.1", range: ">=2.4.1 <2.5.0", tested: ["2.4.1"] })
+  assert.deepEqual(answer.host, { version: "2.4.5", range: ">=2.4.1 <2.5.0", tested: ["2.4.5"] })
   const accounts = answer.accounts as Record<string, unknown>[]
   assert.deepEqual(accounts.map((account) => account.alias), ["work", "personal"])
   assert.ok(accounts.every((account) => account.state === "ready" && typeof account.owner === "object"))

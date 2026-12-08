@@ -40,7 +40,7 @@ function doors(): Doors {
   let methods: Record<string, (raw: unknown, call: unknown) => Promise<unknown>> = {}
 
   const context = {
-    app: { version: "2.4.1" },
+    app: { version: "2.4.5" },
     options: { accounts: { [ACCOUNT]: {}, personal: {} }, access: "all" },
     // OpenCode keeps a plugin's durable state here; the grant verifier reads it for its single-use ledger.
     storage: {
@@ -157,7 +157,7 @@ async function setup(context: Record<string, unknown>): Promise<() => Promise<vo
   return dispose as () => Promise<void>
 }
 
-const read = readInstalledManifest(fileURLToPath(new URL("../..", import.meta.url)), { version: "0.0.0" })
+const read = readInstalledManifest(fileURLToPath(new URL("../..", import.meta.url)), { version: "0.0.3" })
 assert.equal(read.ok, true, read.ok ? "" : read.problems.join("; "))
 if (!read.ok) throw new Error("fixtures")
 const installed = read.value

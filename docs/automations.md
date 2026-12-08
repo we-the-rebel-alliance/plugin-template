@@ -6,7 +6,7 @@ the suggested interval; the provider's own floor, when it states one, is the min
 <!-- generated:automations -->
 | Source | Method | Provider floor | Suggested | Signals |
 |---|---|---|---|---|
-| `example.messages` | `tools.example.events_list` | — | 1 min | — |
+| `example.messages` | `tools.example.events_list` | none | 1 min | none |
 <!-- /generated:automations -->
 
 ## The recipe

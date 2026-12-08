@@ -383,10 +383,10 @@ test("the package, the lockfile and the repository metadata name this repository
   assert.equal(pkg.repository?.url, "git+https://github.com/we-the-rebel-alliance/plugin-template.git")
   assert.equal(pkg.homepage, "https://github.com/we-the-rebel-alliance/plugin-template#readme")
   assert.equal(pkg.bugs?.url, "https://github.com/we-the-rebel-alliance/plugin-template/issues")
-  assert.equal(
-    pkg.devDependencies?.["@we-the-rebel-alliance/plugin-contract"],
-    "git+https://github.com/we-the-rebel-alliance/plugin-contract.git#v0.1.1",
-    "the contract is not pinned over https",
+  assert.match(
+    String(pkg.devDependencies?.["@we-the-rebel-alliance/plugin-contract"]),
+    /^git\+https:\/\/github\.com\/we-the-rebel-alliance\/plugin-contract\.git#v\d+\.\d+\.\d+$/,
+    "the contract is not pinned over https at a released tag",
   )
   const lock = JSON.parse(read("package-lock.json")) as {
     readonly name?: unknown
