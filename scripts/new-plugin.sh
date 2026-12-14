@@ -55,6 +55,7 @@ const title = process.env.PLUGIN_TITLE
 const packageName = `@we-the-rebel-alliance/${name}-plugin`
 
 const replacements = [
+  ["Plugin Template", title],
   ["the plugin repositories that start from it", "the OpenCode hosts that install it"],
   ["node scripts/check-copy.mjs", "plugin-kit check"],
   ["A renamed copy passes the conformance gate", "The conformance gate"],
