@@ -4,7 +4,7 @@ import { tmpdir } from "node:os"
 import { join } from "node:path"
 import { test } from "node:test"
 import { createAccountTelemetry } from "@we-the-rebel-alliance/plugin-contract/accounts"
-import { isTraceparent, validateEvent, type TelemetryEvent } from "@we-the-rebel-alliance/plugin-contract/telemetry"
+import { isTraceparent, traceIdOf, validateEvent, type TelemetryEvent } from "@we-the-rebel-alliance/plugin-contract/telemetry"
 import { manifest, version } from "../../src/manifest.ts"
 import { run, runtimeFor } from "../support/handlers.ts"
 
@@ -46,7 +46,10 @@ test("a status writes one account.signed_in@1 event per ready account with plain
       first.map((event) => event.data["account"]),
       ["work", "personal"],
     )
-    for (const event of first) assert.equal(isTraceparent(event.traceparent), true)
+    for (const event of first) {
+      assert.equal(isTraceparent(event.traceparent), true)
+      assert.equal(traceIdOf(event.traceparent ?? ""), "4bf92f3577b34da6a3ce929d0e0e4736")
+    }
 
     await run(runtime, "status", {})
     assert.equal(eventsAt(path).length, first.length, "a repeated status wrote an event for an unchanged account")

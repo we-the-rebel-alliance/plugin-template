@@ -22962,7 +22962,10 @@ function statusHandler(runtime) {
       const signals = {};
       for (const account of runtime.accounts) signals[account.alias] = { state: "ready", owner: runtime.provider.owner(account.alias) };
       const statuses = accountStatuses(runtime.accounts, signals);
-      runtime.accountTelemetry.record(statuses);
+      runtime.accountTelemetry.record(statuses, {
+        traceparent: call.traceparent,
+        ...call.tracestate === void 0 ? {} : { tracestate: call.tracestate }
+      });
       return statusAnswer({
         manifest: runtime.manifest,
         version: runtime.version,

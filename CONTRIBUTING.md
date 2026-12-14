@@ -33,8 +33,8 @@ contract derives a package from the plugin id, so `check: failed (names.package)
 
 CI runs the same steps in a job named `check`. A second job, `install`, installs the pushed commit with OpenCode's own
 installer in an isolated HOME and proves the installed package carries `dist/index.js`. A third job, `docs`, builds the
-documentation site with `mkdocs build --strict`. `actionlint` checks the workflows and `brand` runs the brand guard; the
-required `ci` job passes only when all five did.
+documentation site with `mkdocs build --strict`. `actionlint` checks the workflows, `repo-check` checks repository standards and `brand` runs the brand guard; the
+required `ci` job passes only when all six did.
 
 ## The documentation site
 
