@@ -31,7 +31,7 @@ the pack check, the docs check and the conformance check.
 | `test/host/act.test.ts` | the action through `act` and the real `register`: a preview that writes nothing, a granted commit answering `{ output, trust }`, the write in the feed, and a spent plan refused |
 | `test/host/entry.test.ts` | `setup` from `src/index.ts`: the entry point passes the grant verifier, so a commit without it is `GRANT_INVALID` |
 | `test/host/host.test.ts` | the host gate: a tested host starts, an untested one is refused, `allowUntestedHost` starts it |
-| `test/host/skills.test.ts` | every skill loads in a real OpenCode 2.5.1 host, with the description it wrote |
+| `test/host/skills.test.ts` | every skill loads in a real OpenCode 2.6.4 host, with the description it wrote |
 
 `test/support/` holds the runtime and the call a handler test drives, so a test builds one call and not a whole plugin.
 
@@ -48,6 +48,6 @@ npx plugin-kit record --account personal
 
 ## The real host
 
-`test/host/skills.test.ts` registers every skill with the real `@opencode/plugin` 2.5.1 host, not a stub, so a skill
-OpenCode would reject fails the test. CI's `install` job goes further: it installs OpenCode 2.5.1 and the pushed commit
+`test/host/skills.test.ts` registers every skill with the real `@opencode/plugin` 2.6.4 host, not a stub, so a skill
+OpenCode would reject fails the test. CI's `install` job goes further: it installs OpenCode 2.6.4 and the pushed commit
 with OpenCode's own installer, then proves the installed package carries `dist/index.js`.

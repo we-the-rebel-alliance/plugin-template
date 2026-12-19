@@ -70,8 +70,8 @@ rewrite for the vendor.
   real service replaces `src/provider/` and lives in its own `<name>-plugin` repository.
 - **Publishes:** a GitHub Release for each `v<version>` tag with the packed plugin tarball (manifest capabilities
   version 1, on plugin-contract v0), its `conformance.json` and `SHA256SUMS`; nothing to npm.
-- **Consumes:** `@we-the-rebel-alliance/plugin-contract` v0.6.0, pinned in `package-lock.json` at commit
-  `b3af392c48abf670a85706b13230af0db119d63e`; OpenCode's `@opencode/plugin` and `@opencode/sdk` 2.5.1, pinned exactly
+- **Consumes:** `@we-the-rebel-alliance/plugin-contract` v0.9.0, pinned in `package-lock.json` at commit
+  `d4a0d0db5b48e06d883555ab9fb39ba94e6c692a`; OpenCode's `@opencode/plugin` and `@opencode/sdk` 2.6.4, pinned exactly
   in `devDependencies`. It has no runtime dependency: the contract modules are bundled into `dist/index.js`.
 - **Run by:** the plugin repositories that start from it; `deploy` does not run it.
 
@@ -83,7 +83,7 @@ rewrite for the vendor.
   `effect: "ask"`, so a person confirms it under `all` and under `ask-changes`; `read-only` refuses it.
 - **Untrusted by default.** Every answer is `trust: "untrusted"`, and the provider screens secrets and instruction-shaped
   text before it delivers an event.
-- **A tested host range.** `>=2.4.5 <2.6.0`, tested on 2.5.1 and checked before anything registers, with
+- **A tested host range.** `>=2.5.1 <2.7.0`, tested on 2.6.4 and checked before anything registers, with
   `HOST_UNTESTED` outside it.
 - **Generated docs.** The capability and error tables in this README come from `package.json` `capabilities`.
 - **One recorded fixture.** The conformance answers replay through the handlers, so an answer cannot drift.
@@ -202,7 +202,7 @@ python3 -m venv .venv
 ```
 
 `package.json` pins the contract to
-`git+https://github.com/we-the-rebel-alliance/plugin-contract.git#v0.6.0`: move the pin to the contract's next release
+`git+https://github.com/we-the-rebel-alliance/plugin-contract.git#v0.9.0`: move the pin to the contract's next release
 tag, and never follow a branch. [CONTRIBUTING.md](CONTRIBUTING.md) has the layout, the conventions and the pull request
 rules, and [AGENTS.md](AGENTS.md) is the working guide.
 
