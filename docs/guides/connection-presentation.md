@@ -25,12 +25,11 @@ Use the SVG as an image. Keep SVG markup out of the page source.
 
 ## Preview a connection
 
-The optional preview needs a trusted local build of `plugin-contract` with the `./presentation` export.
-The pinned release in this repository predates that export. The preview loads the file you choose and does
-not fetch a branch or change any dependency. Run from this checkout with Node 24.2 or newer.
+Run from this checkout after installing dependencies with Node 24.2 or newer. The example uses the pinned
+contract and makes no provider requests.
 
 ```sh
-kit=../plugin-contract/dist/presentation.js
+kit=node_modules/@we-the-rebel-alliance/plugin-contract/dist/presentation.js
 mkdir -p release
 node scripts/preview-connection.ts "$kit" account > release/neutral.html
 node scripts/preview-connection.ts "$kit" account "My workspace" > release/branded.html
