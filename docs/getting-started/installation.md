@@ -33,5 +33,6 @@ opencode plugin add "github:we-the-rebel-alliance/plugin-template#<commit>"
 
 ## What the install carries
 
-`npm pack` ships `package.json`, `dist/index.js`, the `example` skill, the icons, `README.md`, `LICENSE` and `NOTICE`.
+`npm pack` ships `package.json`, `dist/index.js`, the `example` skill, `presentation.v1.json`, the icons,
+`README.md`, `LICENSE` and `NOTICE`.
 `NOTICE` carries the licence of every package inlined into the bundle.

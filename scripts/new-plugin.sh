@@ -4,9 +4,10 @@
 #   scripts/new-plugin.sh <name>
 #
 # <name> is the plugin id: 2 to 31 lowercase letters or digits, as contract §3 defines it. The script renames the
-# package, the repository, homepage and bugs URLs, the plugin id and title, the capability ids, the skill directory, the
-# fake hosts and the lockfile's root name. It also removes the template-only sections and itself, so the copy no longer
-# describes itself as a template. A second run fails because the placeholders are already gone.
+# package, the repository, homepage and bugs URLs, the plugin id and title in the manifest and presentation,
+# the capability ids, the skill directory, the fake hosts and the lockfile's root name. It removes the template-only
+# sections and itself, so the copy no longer describes itself as a template. A second run fails because the
+# placeholders are already gone.
 set -euo pipefail
 
 usage() {
@@ -240,4 +241,5 @@ else
   echo "new-plugin: after npm run bundle, commit dist/index.js; a tag installs it with no build."
 fi
 echo "new-plugin: date CHANGELOG.md's first heading as '## 0.0.1 (YYYY-MM-DD)' when the first release is cut."
+echo "new-plugin: review presentation.v1.json and replace the sample icons before release."
 echo "new-plugin: replace the copyright holder in LICENSE; adjust .github/CODEOWNERS only for the plugin's own teams."

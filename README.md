@@ -77,6 +77,8 @@ rewrite for the vendor.
 
 ## Highlights
 
+- **A neutral connection screen.** Hosts can [read the account prompt and icons](docs/guides/connection-presentation.md)
+  without loading the server and apply their own branding.
 - **No runtime dependency.** The contract is bundled into the committed `dist/index.js`, so an install builds nothing.
 - **No credential in the plugin.** The vendor's MCP server holds it, and OpenCode keys OAuth per server.
 - **Three access levels.** `all`, `ask-changes` and `read-only`, wired through the contract. The one write declares

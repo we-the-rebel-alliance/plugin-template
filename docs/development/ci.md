@@ -8,7 +8,7 @@ fork waits for approval before it runs there.
 | Job | Does |
 |---|---|
 | `check` | `npm ci --ignore-scripts`, then `npm run check`, which is lint, typecheck, the bundle diff, the tests, the pack check, the docs check and the conformance check |
-| `install` | installs OpenCode 2.6.4 in an isolated `HOME` and the pushed commit as a plugin, then proves the package carries `dist/index.js` |
+| `install` | installs OpenCode 2.5.1 in an isolated `HOME` and checks the pushed plugin server, presentation and icons |
 | `docs` | calls `reusable-docs.yml@master` to build the site with `mkdocs build --strict` |
 | `actionlint` | calls `reusable-actionlint.yml@master` to check every workflow |
 | `repo-check` | calls `reusable-repository-check.yml@master` (`kind: plugin`) for repository standards |
@@ -48,8 +48,8 @@ produce. A source change without a fresh bundle fails there, not at install time
 
 The template's own package is named for its repository, `@we-the-rebel-alliance/plugin-template`, while its plugin id is
 `example`. `plugin-contract` derives a plugin package from the plugin id, so `npm run check` ends with
-`scripts/check-copy.mjs`: it copies the repository, renames the copy with `scripts/new-plugin.sh acme`, and runs
-`plugin-kit check` there. The copy is the `<name>-plugin` the contract checks.
+`scripts/check-copy.mjs`: it copies the repository, renames the copy with `scripts/new-plugin.sh acme`, checks the renamed
+presentation and packed exports, then runs `plugin-kit check` there. The copy is the `<name>-plugin` the contract checks.
 
 That same name rule is why the release job is this repository's own and not the organisation's reusable plugin release
 yet: the reusable workflow runs `plugin-kit check` on the tagged tree, which exits 1 here on `names.package`. A copy

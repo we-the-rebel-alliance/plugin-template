@@ -21,6 +21,7 @@ the pack check, the docs check and the conformance check.
 | `test/unit/provider.test.ts` | the provider's pages, cursors, scope, `maxBytes` fit, refusals, and the send that writes into its feed |
 | `test/unit/handlers.test.ts` | every handler, its answer checked by the contract's own consumer check, and the preview-then-commit pair with the `changed` nudge |
 | `test/unit/manifest.test.ts` | the package name, the aliases, and the handler table matching `capabilities.methods` |
+| `test/unit/presentation.test.ts` | neutral copy, scope descriptions against the fake probe, the no-account variant, icon indices and PNG dimensions |
 | `test/unit/notice.test.ts` | every package inlined into the bundle has its licence in `NOTICE` |
 | `test/unit/lockfile.test.ts` | no installed `cross-spawn` below the advisory's floor, and the override that keeps it there |
 | `test/unit/telemetry.test.ts` | one sign-in event for a ready account, and none when the state repeats |
@@ -34,6 +35,11 @@ the pack check, the docs check and the conformance check.
 | `test/host/skills.test.ts` | every skill loads in a real OpenCode 2.6.4 host, with the description it wrote |
 
 `test/support/` holds the runtime and the call a handler test drives, so a test builds one call and not a whole plugin.
+
+## Package exports
+
+`npm run pack` extracts the release tarball into an isolated consumer. It reads the manifest and presentation by
+package name and checks that every exported icon matches its source bytes. The consumer never starts the server.
 
 ## The recorded fixture
 
@@ -49,5 +55,5 @@ npx plugin-kit record --account personal
 ## The real host
 
 `test/host/skills.test.ts` registers every skill with the real `@opencode/plugin` 2.6.4 host, not a stub, so a skill
-OpenCode would reject fails the test. CI's `install` job goes further: it installs OpenCode 2.6.4 and the pushed commit
-with OpenCode's own installer, then proves the installed package carries `dist/index.js`.
+OpenCode would reject fails the test. CI also installs the pushed commit with OpenCode 2.5.1 to check the
+supported floor. It checks `dist/index.js` and compares the installed presentation and icons with the checkout.

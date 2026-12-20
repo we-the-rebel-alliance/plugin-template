@@ -18,6 +18,7 @@ client and keeps the handlers as they are.
 - [Quick start](getting-started/quick-start.md) configures an alias and reads the first page.
 - [Read messages](guides/read-messages.md) pages the feed with a cursor.
 - [Replace the fake provider](guides/replace-the-provider.md) points the plugin at a real vendor.
+- [Connection screen and icons](guides/connection-presentation.md) shows how a host can use its own branding.
 - [Capabilities](capabilities.md) lists every method, source, action and bus event.
 
 ## Requirements
