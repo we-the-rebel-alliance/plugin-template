@@ -1,7 +1,8 @@
 # Replace the fake provider
 
-The plugin has one place where a vendor is named: `src/provider/client.ts`. Everything around it is the contract's: the
-handlers, the answer checks, the error map, the docs. Replacing that file turns the plugin into a connector.
+Replace the fake client in `src/provider/client.ts`. Then update the manifest and the
+[connection screen](connection-presentation.md) with the provider name, sign-in instructions and approved icons.
+Keep the handlers, answer checks and error map in sync with what the provider returns.
 
 ## The one file
 

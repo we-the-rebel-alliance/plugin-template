@@ -17,6 +17,8 @@ asks every repository to state the same five lines; this page is the full versio
 - **Publishes:** a GitHub Release for each `v<version>` tag, holding:
 
   - the packed plugin tarball, whose manifest `capabilities.version` is 1 and which is built on plugin-contract v0;
+  - [`presentation.v1.json` and the icons](../guides/connection-presentation.md) inside the same tarball,
+    for hosts to read without starting the server.
   - `conformance.json`, the conformance report for a copy renamed by `scripts/new-plugin.sh`;
   - `SHA256SUMS`, the SHA-256 digest of each file, each named by its bare file name.
 

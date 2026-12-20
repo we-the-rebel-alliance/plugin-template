@@ -42,6 +42,12 @@ try {
   const rename = spawnSync("bash", ["scripts/new-plugin.sh", "acme"], { cwd: directory, stdio: "inherit" })
   if (rename.status !== 0) throw new Error(`new-plugin.sh exited ${rename.status}`)
 
+  // Check metadata under the new id and prove consumers can import it from the renamed package.
+  for (const args of [["--test", "test/unit/presentation.test.ts"], ["scripts/check-pack.mjs"]]) {
+    const run = spawnSync(process.execPath, args, { cwd: directory, stdio: "inherit" })
+    if (run.status !== 0) throw new Error(`${args.join(" ")} exited ${run.status}`)
+  }
+
   if (report === undefined) {
     const check = spawnSync("npx", ["plugin-kit", "check"], { cwd: directory, stdio: "inherit" })
     if (check.status !== 0) throw new Error(`plugin-kit check exited ${check.status}`)

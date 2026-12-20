@@ -103,6 +103,7 @@ nav:
   - Guides:
       - Read messages: guides/read-messages.md
       - Send a message: guides/send-a-message.md
+      - Connection screen and icons: guides/connection-presentation.md
       - Replace the fake provider: guides/replace-the-provider.md
   - Reference:
       - Contract: reference/contract.md

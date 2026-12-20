@@ -3,12 +3,14 @@
 //   npm run pack
 //
 // `npm pack` reads package.json `files`; this check proves the tarball holds the manifest, the built server entry, the
-// skill, the assets, the README and the licence, and nothing else. It runs after `npm run bundle`, because
+// skill, the presentation, the assets, the README and the licence, and nothing else. It runs after `npm run bundle`, because
 // `dist/index.js` is generated and committed.
+import assert from "node:assert/strict"
 import { execFileSync } from "node:child_process"
-import { readFileSync, rmSync, mkdtempSync } from "node:fs"
+import { mkdirSync, mkdtempSync, readFileSync, rmSync } from "node:fs"
+import { createRequire } from "node:module"
 import { tmpdir } from "node:os"
-import { dirname, join } from "node:path"
+import { basename, dirname, join } from "node:path"
 import { fileURLToPath } from "node:url"
 
 const root = join(dirname(fileURLToPath(import.meta.url)), "..")
@@ -29,6 +31,7 @@ const expected = [
   "assets/icon.svg",
   "dist/index.js",
   "package.json",
+  "presentation.v1.json",
   `skills/${plugin}/SKILL.md`,
 ].sort()
 
@@ -47,6 +50,18 @@ try {
     if (unexpected.length > 0) console.error(`pack: the tarball carries unexpected ${unexpected.join(", ")}`)
     process.exitCode = 1
   } else {
+    // Resolve public subpaths as a separate consumer of the tarball. Never load the plugin server.
+    const installed = join(directory, "node_modules", pkg.name)
+    mkdirSync(installed, { recursive: true })
+    execFileSync("tar", ["-xzf", join(directory, packed.filename), "--strip-components=1", "-C", installed])
+    const consumer = createRequire(join(directory, "consumer.cjs"))
+    const { capabilities } = consumer(`${pkg.name}/package.json`)
+    assert.deepEqual(capabilities, pkg.capabilities)
+    assert.deepEqual(consumer(`${pkg.name}/presentation.v1.json`), JSON.parse(readFileSync(join(root, "presentation.v1.json"), "utf8")))
+    for (const { src } of capabilities.plugin.icons) {
+      const asset = consumer.resolve(`${pkg.name}/${basename(src)}`)
+      assert.deepEqual(readFileSync(asset), readFileSync(join(root, src)), `incorrect export for ${src}`)
+    }
     console.log(`pack: ${files.length} files: ${files.join(", ")}`)
   }
 } finally {

@@ -29,6 +29,7 @@ A conforming OpenCode plugin whose vendor holds the credentials in an MCP server
 - `src/index.ts`: `Plugin.define({ id, setup })`, `assertHost`, skills, `registerMcpAccounts`, grant verifier and `register(..., { telemetry: { version } })`.
 - `src/accounts.ts`, `src/grants.ts`, `src/manifest.ts`, `src/skills.ts`, `src/provider/`, `src/handlers/`: accounts, grant verifier, manifest, skills, fake MCP client and method handlers.
 - `skills/example/SKILL.md`: agent guide; `docs/` + `mkdocs.yml`: Material site; `fixtures/conformance.json`: recorded answers.
+- `presentation.v1.json` and `assets/` carry provider copy and artwork. Preview them with `scripts/preview-connection.ts`.
 - `scripts/`: `build.mjs`, `check-pack.mjs`, `record-fixture.mjs`, `new-plugin.sh`, `check-copy.mjs`, `brand-guard.mjs`.
 
 ## Rules
@@ -44,7 +45,7 @@ A conforming OpenCode plugin whose vendor holds the credentials in an MCP server
 
 - `test/unit/accounts.test.ts`, `test/unit/provider.test.ts`, `test/unit/handlers.test.ts`, `test/unit/manifest.test.ts`
 - `test/unit/notice.test.ts`, `test/unit/lockfile.test.ts`, `test/unit/telemetry.test.ts`, `test/unit/skills.test.ts`
-- `test/unit/grants.test.ts`, `test/unit/docs-drift.test.ts`
+- `test/unit/grants.test.ts`, `test/unit/presentation.test.ts`, `test/unit/docs-drift.test.ts`
 - `test/conformance/fixture.test.ts`
 - `test/host/act.test.ts`, `test/host/entry.test.ts`, `test/host/host.test.ts`, `test/host/skills.test.ts`
 

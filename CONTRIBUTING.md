@@ -24,7 +24,7 @@ npm run check
 | `npm run typecheck` | the sources and tests typecheck under strict settings |
 | `npm run bundle` | `dist/index.js` is bundled from `src/index.ts` with esbuild |
 | `npm test` | the unit tests, the recorded fixture and the `assertHost` gate |
-| `npm run pack` | the tarball holds `package.json`, `dist/index.js`, the skill, the assets, `README.md`, `LICENSE` and `NOTICE` |
+| `npm run pack` | the tarball holds exactly the release files and a consumer resolves its manifest, presentation and icons |
 | `plugin-kit docs --check` | every generated doc section matches the manifest |
 | `node scripts/check-copy.mjs` | a copy renamed by `scripts/new-plugin.sh` passes `plugin-kit check` |
 
@@ -32,7 +32,7 @@ npm run check
 contract derives a package from the plugin id, so `check: failed (names.package)` is this repository's expected result.
 
 CI runs the same steps in a job named `check`. A second job, `install`, installs the pushed commit with OpenCode's own
-installer in an isolated HOME and proves the installed package carries `dist/index.js`. A third job, `docs`, builds the
+installer in an isolated HOME and checks the installed server, presentation and icons. A third job, `docs`, builds the
 documentation site with `mkdocs build --strict`. `actionlint` checks the workflows, `repo-check` checks repository standards and `brand` runs the brand guard; the
 required `ci` job passes only when all six did.
 
