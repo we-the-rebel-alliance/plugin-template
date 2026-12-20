@@ -8,6 +8,7 @@ import { existsSync, readFileSync, readdirSync } from "node:fs"
 import { dirname, join } from "node:path"
 import { test } from "node:test"
 import { fileURLToPath } from "node:url"
+import { parse } from "yaml"
 
 const root = dirname(dirname(dirname(fileURLToPath(import.meta.url))))
 
@@ -143,4 +144,14 @@ test("the errors page says what the generated errors table says", () => {
     assert.equal(page.get(code), meaning, `docs/reference/errors.md's ${code} does not say what the contract's table says`)
   }
   assert.equal(page.size, table.size, "docs/reference/errors.md names a code the contract's table does not")
+})
+
+test("the Pages caller grants the shared checkout read access and only the publication rights it needs", () => {
+  const file = new URL("../../.github/workflows/docs.yml", import.meta.url)
+  const workflow = parse(readFileSync(file, "utf8")) as {
+    jobs: { pages: { uses: string; permissions: Record<string, string> } }
+  }
+  const pages = workflow.jobs.pages
+  assert.match(pages.uses, /^we-the-rebel-alliance\/\.github\/\.github\/workflows\/reusable-docs-publish\.yml@[a-f0-9]{40}$/)
+  assert.deepEqual(pages.permissions, { contents: "read", pages: "write", "id-token": "write" })
 })
