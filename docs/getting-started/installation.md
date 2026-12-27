@@ -11,19 +11,29 @@ This template is the demonstration: it has no plugin of its own to install. A co
 opencode plugin add github:we-the-rebel-alliance/<name>-plugin#v<version>
 ```
 
-The plugin accepts OpenCode `>=2.5.1 <2.7.0` and was tested on `2.6.4`. Another release is refused with `HOST_UNTESTED`
-and the tested range in its next step; `allowUntestedHost: true` starts it anyway, and is a last resort.
+For example, the first beta of a new plugin uses `v0.0.0-beta` for `0.0.0-beta`.
+
+The plugin targets OpenCode 2.6.7 and was not assigned a tested release in the manifest yet: `tested` stays empty
+until stock binary proof. Another release starts and reports untested status in `host.note`; only a missing required
+host API is refused, naming it, and `allowUntestedHost` is reserved and ignored.
 
 ## From a checkout
 
-To work on the plugin, or to run it before its first tag, clone it, install the development tools and run the gate:
+To work on the plugin, or to run it before its first tag, clone it, install the development tools, resolve the
+pinned contract or supply an exact staged dependency input, then run the gate:
 
 ```sh
 git clone https://github.com/we-the-rebel-alliance/plugin-template
 cd plugin-template
-npm ci --ignore-scripts
+export PLUGIN_CONTRACT_STAGED_LOCK="<path/to/staged-dependency.json>"
+export PLUGIN_CONTRACT_STAGED_ASSETS="<path/to/assets>"
+node scripts/bootstrap-ci.mjs
 npm run check
 ```
+
+The staged lock and assets are explicit external inputs in the shared `staged-dependency.v1` format. `bootstrap-ci.mjs`
+verifies both nonempty inputs before installing, runs `npm ci --ignore-scripts`, and extracts only the verified tarball;
+never commit the tarball, the lock or a development sample as a production pin.
 
 Then add the checkout's commit as a plugin:
 

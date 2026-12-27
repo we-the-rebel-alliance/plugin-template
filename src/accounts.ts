@@ -18,6 +18,6 @@ export function registerMcpAccounts(context: AccountsContext, manifest: Manifest
   return registerAccounts(context, {
     manifest,
     options,
-    server: (_account, name) => ({ type: "remote", url: mcpServerUrl(name), oauth: true }),
+    server: (_account, name) => ({ type: "remote", url: mcpServerUrl(name), oauth: {} }),
   })
 }

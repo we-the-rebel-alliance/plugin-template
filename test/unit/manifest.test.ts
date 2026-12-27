@@ -15,6 +15,10 @@ test("the package is named for its repository, and the manifest keeps the plugin
   assert.equal(version, pkg.version)
   assert.equal(checkManifest(manifest).ok, true)
   assert.match(manifestHash(manifest), /^sha256:[0-9a-f]{64}$/)
+  assert.equal(manifest.version, 2)
+  assert.equal(manifest.plugin.host.opencode, "2.6.7")
+  assert.deepEqual(manifest.plugin.host.tested, [])
+  assert.equal(checkManifest({ ...manifest, version: 1 }).ok, false, "the v2 reader accepted a v1 manifest")
 })
 
 test("two aliases resolve to the names OpenCode signs in to", () => {
@@ -34,6 +38,16 @@ test("the manifest and the handler table declare the same methods", () => {
   assert.ok(events !== undefined)
   assert.equal(events.item.class, "read")
   assert.deepEqual(events.item.operations, ["example.messages.list", "example.users.get"])
+})
+
+test("every tool description and the namespace line are concise single lines", () => {
+  const runtime = runtimeFor()
+  for (const entry of methodEntries(manifest, handlersFor(runtime))) {
+    assert.ok(entry.handler.description.length <= 300, `${entry.name}'s tool description is over 300 characters`)
+    assert.doesNotMatch(entry.handler.description, /[\r\n]/, `${entry.name}'s tool description is not one line`)
+  }
+  assert.ok(manifest.plugin.summary.length <= 400, "the namespace line is over 400 characters")
+  assert.doesNotMatch(manifest.plugin.summary, /[\r\n]/, "the namespace line is not one line")
 })
 
 test("every action is a declared preview and commit, and every input property carries a title", () => {

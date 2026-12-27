@@ -1,49 +1,67 @@
 # Release
 
-A release is a tag, not an npm package. A consumer pins `github:<owner>/<name>-plugin#v<version>`, and the committed
-`dist/` is what that tag installs, with no build.
+A release is an annotated `v<version>` tag, not an npm package. A consumer pins
+`github:<owner>/<name>-plugin#v<version>`, and the committed `dist/` is what that tag installs, with no build.
 
 ## Prepare it
 
-A release is prepared in one pull request, `chore(release): prepare vX.Y.Z`, which carries:
+A new plugin prepares its release in one pull request, which carries:
 
-- the version in `package.json` and `package-lock.json`;
-- the `CHANGELOG.md` section, headed `## X.Y.Z (YYYY-MM-DD)`;
+- the version in `package.json` and `package-lock.json` (for example, `0.0.0-beta`);
+- the `CHANGELOG.md` section, headed `## <version> (YYYY-MM-DD)`;
 - a fresh `dist/index.js`, from `npm run bundle`;
 - `npm run docs`, if the manifest changed.
 
-The release is a `0.0.x` version: `plugin-kit release` accepts nothing else while the contract is on v0.
+An annotated `v<version>` tag on a green commit of `master` (for example, `v0.0.0-beta` for `0.0.0-beta`) starts
+`release.yml`. Never reuse or move a release tag.
 
-## Cut the tag
+## The release workflow
 
-The lead runs the release on `master`, level with `origin/master` and with nothing uncommitted:
+This template has no `release.yml` of its own. A new plugin adds one pinned to the shared plugin release workflow by a
+full 40-character commit:
 
-```sh
-npx plugin-kit release <version>
+```yaml
+name: Release
+
+on:
+  push:
+    tags:
+      - "v*"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  release:
+    name: release
+    permissions:
+      contents: write
+    uses: we-the-rebel-alliance/.github/.github/workflows/reusable-plugin-release.yml@df619fa03ec7fcd69cf0c415170edc204c6418b9
+    with:
+      runner: boxd-public
 ```
-
-It runs the whole gate, checks the version and the changelog section, and cuts an annotated tag locally. It pushes
-nothing. The owner pushes the tag; an agent never pushes one.
 
 ## What the tag publishes
 
-`release.yml` checks that the tag names `package.json`'s version and that the gate passes, then attaches to the GitHub
-Release:
+The workflow checks that the tag is on `master` and matches `package.json`, writes `conformance.json` from the committed
+`dist/`, packs the tarball, writes `SHA256SUMS` with bare file names, and creates the GitHub Release:
 
 | File | Is |
 |---|---|
 | `<name>-plugin-<version>.tgz` | the packed tarball |
-| `conformance.json` | the renamed copy's `plugin-kit check --json` report, written by `scripts/check-copy.mjs --json <path>` |
-| `SHA256SUMS` | the two files' digests, each named by its bare file name so `sha256sum -c SHA256SUMS` passes in the download folder |
+| `conformance.json` | the conformance report for the generated copy |
+| `SHA256SUMS` | the bare-filename SHA-256 digest list |
 
-Releases are not published to npm. The version in the tarball's `package.json` is the tag without its `v`, and
-`package.json` is the one a consumer reads. Releases are unsigned by default (decision 0034): no signing key is needed,
-and `sha256sum -c SHA256SUMS` is the check a person runs.
+Releases are not published to npm. The version in the tarball's `package.json` matches the tag without its `v` prefix,
+and `package.json` is the one a consumer reads. The docs site is published separately to GitHub Pages.
 
-## Why the job is not the reusable one yet
+## Working on the template
 
-The organisation's reusable plugin release runs `plugin-kit check` on the tagged tree. On this repository that exits 1
-with `names.package`, because contract section 3 derives `@we-the-rebel-alliance/<plugin>-plugin` from
-`capabilities.plugin.name` and no plugin id turns that into `@we-the-rebel-alliance/plugin-template`. A renamed copy
-passes, so the job writes the copy's report and the tag publishes. It moves to the reusable workflow once the contract's
-name rule admits this repository.
+The template's own package is named for its repository, `@we-the-rebel-alliance/plugin-template`, while its plugin id is
+`example`. The contract derives a package from the plugin id, so `plugin-kit check` over this tree reports
+`names.package`; a copy renamed by `scripts/new-plugin.sh` is an `<name>-plugin` and passes. `npm run check` proves the
+generated cold copy with `node scripts/check-cold-copy.mjs`.

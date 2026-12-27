@@ -32,15 +32,22 @@ jobs:
           package-manager-cache: false
       - name: Fetch the contract over HTTPS
         run: git config --local url."https://github.com/".insteadOf "ssh://git@github.com/"
-      - run: npm ci --ignore-scripts
+      - name: Bootstrap the verified contract input
+        env:
+          PLUGIN_CONTRACT_STAGED_LOCK: ${{ vars.PLUGIN_CONTRACT_STAGED_LOCK }}
+          PLUGIN_CONTRACT_STAGED_ASSETS: ${{ vars.PLUGIN_CONTRACT_STAGED_ASSETS }}
+        run: node scripts/bootstrap-ci.mjs
       - run: npm run lint
       - run: npm run typecheck
       - name: The committed bundle is the one the sources produce
         run: npm run bundle && git diff --exit-code dist/
       - run: npm test
       - run: npm run pack
-      - name: A renamed copy passes the conformance gate
-        run: node scripts/check-copy.mjs
+      - name: A generated cold copy resolves the contract and passes its gates
+        env:
+          PLUGIN_CONTRACT_STAGED_LOCK: ${{ vars.PLUGIN_CONTRACT_STAGED_LOCK }}
+          PLUGIN_CONTRACT_STAGED_ASSETS: ${{ vars.PLUGIN_CONTRACT_STAGED_ASSETS }}
+        run: node scripts/check-cold-copy.mjs
       - run: npx --no-install plugin-kit docs --check
 
   install:
@@ -51,7 +58,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - name: Install OpenCode 2.5.1 in an isolated HOME
+      - name: Install OpenCode 2.6.7 in an isolated HOME
         env:
           HOME: ${{ runner.temp }}/plugin-home
           XDG_CONFIG_HOME: ${{ runner.temp }}/plugin-home/.config
@@ -63,7 +70,7 @@ jobs:
           set -euo pipefail
           mkdir -p "$HOME" "$XDG_CONFIG_HOME" "$XDG_CACHE_HOME" "$XDG_DATA_HOME" "$XDG_STATE_HOME" "$XDG_RUNTIME_DIR"
           chmod 700 "$XDG_RUNTIME_DIR"
-          curl -fsSL https://opencode.ai/v2/install | bash -s -- --version 2.5.1 --no-modify-path
+          curl -fsSL https://opencode.ai/v2/install | bash -s -- --version 2.6.7 --no-modify-path
           "$HOME/.opencode/bin/opencode" --version
       - name: Install the pushed commit as an OpenCode plugin
         env:

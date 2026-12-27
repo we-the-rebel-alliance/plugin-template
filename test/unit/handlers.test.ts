@@ -29,7 +29,12 @@ test("status names the plugin, its host, both accounts and no unguarded agent", 
   assert.equal(answer.version, pkg.version)
   assert.equal(answer.state, "ready")
   assert.equal(answer.nextStep, null)
-  assert.deepEqual(answer.host, { version: "2.6.4", range: ">=2.5.1 <2.7.0", tested: ["2.6.4", "2.5.1"] })
+  assert.deepEqual(answer.host, {
+    version: "2.6.7",
+    range: "2.6.7",
+    tested: [],
+    note: "OpenCode 2.6.7 is the supported target for example, and has not been recorded as tested yet.",
+  })
   const accounts = answer.accounts as Record<string, unknown>[]
   assert.deepEqual(accounts.map((account) => account.alias), ["work", "personal"])
   assert.ok(accounts.every((account) => account.state === "ready" && typeof account.owner === "object"))
@@ -98,9 +103,20 @@ test("plan_send previews a message and writes nothing", async () => {
   assert.equal(output.text, "A planned message.")
   assert.equal(output.trust, "untrusted")
   assert.deepEqual(answer.reaches, [{ id: "channel:C1", label: "general" }])
+  assert.equal((answer.changes as readonly string[])[0], "Post in #general: A planned message.")
   // The preview reads no written message: the page after it is the page before it.
   const page = answerOf(await run(runtime, "events_list", { source: "messages", since: "2026-11-01T00:00:00.000Z" }))
   assert.equal((page.events as readonly unknown[]).length, 5)
+})
+
+test("plan_send bounds a long message in changes while keeping the full text in output", async () => {
+  const text = "x".repeat(600)
+  const answer = answerOf(await run(runtime, "plan_send", { channel: "C1", text }))
+  const first = (answer.changes as readonly string[])[0] ?? ""
+  assert.ok(first.startsWith("Post in #general: "))
+  assert.ok(first.length <= 500)
+  assert.ok(first.includes("600 characters"))
+  assert.equal(answerOf(answer.output).text, text)
 })
 
 test("plan_send refuses an unknown channel, empty text and an over-long message", async () => {
@@ -154,4 +170,27 @@ test("send_message refuses a plan it did not write", async () => {
     await codeOf(() => run(runtime, "send_message", { planId: "plan_test" }, "work", { ok: true, agents: [] }, {})),
     "PLAN_INVALID",
   )
+})
+
+test("status reports an untested release without refusing to start", async () => {
+  const answer = answerOf(await run(runtimeFor(undefined, { hostVersion: "2.7.0" }), "status", {}))
+  assert.equal(answer.state, "ready")
+  assert.deepEqual((answer.host as Record<string, unknown>).version, "2.7.0")
+  assert.match(String((answer.host as Record<string, unknown>).note), /OpenCode 2\.7\.0 is untested with example/)
+})
+
+test("the events source emits message events with a bounded channel id and the action maps them", async () => {
+  const answer = answerOf(await run(runtime, "events_list", { source: "messages", since: "2026-11-01T00:00:00.000Z" }))
+  const events = answer.events as ReadonlyArray<{ readonly kind: string; readonly ids?: Record<string, unknown> }>
+  assert.ok(events.length > 0)
+  for (const event of events) {
+    assert.equal(event.kind, "message")
+    assert.deepEqual(event.ids, { channel_id: String(event.ids?.channel_id) })
+    assert.match(String(event.ids?.channel_id), /^C[12]$/)
+  }
+  const action = manifest.actions.find((entry) => entry.id === "example.messages.send")
+  assert.deepEqual(action?.appliesTo, {
+    sources: ["example.messages"],
+    events: [{ kind: "message", input: { channel: "ids.channel_id" }, promptField: "text" }],
+  })
 })

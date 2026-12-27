@@ -16,13 +16,13 @@ Every method, source, action and bus event the manifest declares.
 
 ### Sources
 
-| Source | Kind | Reads or output | Method | Cost |
-|---|---|---|---|---|
-| `example.messages` | events | `message` | `events_list` | free |
+| Source | Kind | Reads or output | Method | Category | Private | Operations | Cost |
+|---|---|---|---|---|---|---|---|
+| `example.messages` | events | `message` | `events_list` | chat | true | `example.messages.list`, `example.users.get` | free |
 
 ### Actions
 
-| Action | Effect | Preview | Commit |
+| Action | Effects | Preview | Commit |
 |---|---|---|---|
 | `example.messages.send` | notify | `plan_send` | `send_message` |
 
@@ -42,11 +42,12 @@ Every method, source, action and bus event the manifest declares.
   the call's `limit` and the source's `maxBytes`.
 - **`list_channels`** is the bind-time read behind the source's scope. It lists the channels a person may confirm, each
   `{ id, label }`.
-- **The source** is `example.messages`: an events feed of `message` items, private, free, 64 KB per answer. Its URLs are
-  on `files.example.com`.
-- **One action and one bus event.** `example.messages.send` is the write: `plan_send` previews `output`, `reaches`,
-  `changes`, `cost` and `trust`, and `send_message` receives `call.plan`, posts exactly the previewed words and emits
-  `changed`. It declares `effect: "ask"`, so a person confirms it under `access: all` and `ask-changes`. The action's
+- **The source** is `example.messages`: an events feed of `message` items with category `chat`, `private: true`,
+  operations, free cost and 64 KB per answer. Its URLs are on `files.example.com`.
+- **One action and one bus event.** `example.messages.send` is the write with title Send message, a description,
+  `reversible: false` and `effects: ["notify"]`. `plan_send` previews `output`, `reaches`, `changes`, `cost` and
+  `trust`, and `send_message` receives `call.plan`, posts exactly the previewed words and emits `changed`. The method
+  declares its separate `effect: "ask"`, so a person confirms it under `access: all` and `ask-changes`. The action's
   input schema gives every property a `title`, so a host can render the preview and the commit form without knowing the
   plugin. A commit answers the action's `output` and `trust`, which is the pair `act` checks.
 - **The action's words are untrusted data.** The message text is what a person passed; the provider's own events are

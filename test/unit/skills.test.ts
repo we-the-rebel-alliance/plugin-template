@@ -5,6 +5,7 @@ import { join } from "node:path"
 import { test } from "node:test"
 import type { Plugin } from "@opencode/plugin"
 import { fileURLToPath } from "node:url"
+import { manifest } from "../../src/manifest.ts"
 import { readSkills, registerSkills } from "../../src/skills.ts"
 
 const root = fileURLToPath(new URL("../..", import.meta.url))
@@ -25,11 +26,18 @@ test("the template's skill is checked, with its frontmatter name, folded descrip
   const skill = skills[0]
   assert.ok(skill !== undefined)
   assert.equal(skill.name, "example")
-  assert.match(skill.description, /^Read the Example plugin's messages/)
-  assert.match(skill.description, /message history, and to send one message after previewing it/)
+  assert.match(skill.description, /^Use when asked to read, probe, list channels, check status or send a message/)
+  assert.match(skill.description, /fake Example plugin on OpenCode 2\.6\.7; untested releases report untested status/)
+  assert.match(skill.description, /nothing leaves the machine/)
+  assert.ok(skill.description.length <= 300, "the skill description is over 300 characters")
+  assert.doesNotMatch(skill.description, /[\r\n]/, "the skill description is not one line")
   assert.match(skill.content, /^# Example\n/)
   assert.equal(skill.content.includes("---"), false)
   assert.equal(skill.path, join(root, "skills", "example", "SKILL.md"))
+  for (const method of ["status", "probe", "events_list", "list_channels", "plan_send", "send_message"]) {
+    const name = `tools.${manifest.plugin.name}.${method}`
+    assert.ok(skill.content.includes(name), `the skill does not name ${name}`)
+  }
 })
 
 test("YAML block scalars are folded, literal or stripped as YAML specifies", () => {
@@ -119,7 +127,7 @@ test("registerSkills adds every checked skill and returns a disposer", async () 
   assert.ok(skill !== undefined)
   assert.equal(skill.id, "example")
   assert.equal(skill.name, "example")
-  assert.match(skill.description ?? "", /^Read the Example plugin's messages/)
+  assert.match(skill.description ?? "", /^Use when asked to read, probe, list channels, check status or send a message/)
   assert.equal(skill.path, join(root, "skills", "example", "SKILL.md"))
   assert.match(skill.content, /^# Example\n/)
   await registration.dispose()

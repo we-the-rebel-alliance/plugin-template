@@ -11,7 +11,7 @@ import type { HandlerRuntime } from "./index.ts"
 /** `events_list`: one account's page of messages, oldest first, with a cursor bound to the account and scope. */
 export function eventsListHandler(runtime: HandlerRuntime): MethodHandler {
   return {
-    description: "List one account's messages, oldest first, within the confirmed channels. Pass the cursor a page returned to read what follows it.",
+    description: "Use to read the fake Example messages source for one account, oldest first and only inside confirmed channels. Omit source or pass messages; pass the returned cursor to continue, and never reuse a cursor for another account or scope.",
     input: EVENTS_LIST_INPUT_SCHEMA,
     output: PAGE_SCHEMA,
     async run(input, call) {

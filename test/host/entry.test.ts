@@ -11,14 +11,16 @@
  */
 import assert from "node:assert/strict"
 import { generateKeyPairSync } from "node:crypto"
+import { readFileSync } from "node:fs"
 import { test } from "node:test"
 import { fileURLToPath } from "node:url"
 import type { AgentLike, PermissionRule } from "@we-the-rebel-alliance/plugin-contract/access"
 import { act, type ActHost } from "@we-the-rebel-alliance/plugin-contract/act"
 import { signGrant } from "@we-the-rebel-alliance/plugin-contract/grant"
 import { readInstalledManifest } from "@we-the-rebel-alliance/plugin-contract/manifest"
-import plugin from "../../src/index.ts"
+import { createPlugin } from "../../src/index.ts"
 import { ACTION_KEY } from "../../src/grants.ts"
+import { trustedHost } from "../support/trusted-host.ts"
 
 const ACCOUNT = "work"
 const CONSUMER = "consumer:entry-test"
@@ -40,7 +42,7 @@ function doors(): Doors {
   let methods: Record<string, (raw: unknown, call: unknown) => Promise<unknown>> = {}
 
   const context = {
-    app: { version: "2.6.4" },
+    app: { version: "2.6.7" },
     options: { accounts: { [ACCOUNT]: {}, personal: {} }, access: "all" },
     // OpenCode keeps a plugin's durable state here; the grant verifier reads it for its single-use ledger.
     storage: {
@@ -85,10 +87,11 @@ function doors(): Doors {
       },
     },
     tool: {
-      async transform(callback: (editor: { namespace(value: { readonly name: string }): void; add(tool: { readonly name: string }): void }) => void) {
+      async transform(callback: (editor: { namespace(value: { readonly name: string }): void; add(tool: { readonly name: string }): void; list(): readonly unknown[] }) => void) {
         const added: string[] = []
         callback({
           namespace() {},
+          list: () => [],
           add(tool) {
             added.push(tool.name)
           },
@@ -151,13 +154,14 @@ function doors(): Doors {
   return { ctx: context as unknown as Record<string, unknown>, call }
 }
 
-/** The plugin's own `setup`, as OpenCode calls it. */
-async function setup(context: Record<string, unknown>): Promise<() => Promise<void>> {
-  const dispose = await plugin.setup(context as never)
+/** The plugin's own `setup`, through the trusted host loader's registration. */
+async function setup(context: Record<string, unknown>, registration: Parameters<typeof createPlugin>[0]): Promise<() => Promise<void>> {
+  const dispose = await createPlugin(registration).setup(context as never)
   return dispose as () => Promise<void>
 }
 
-const read = readInstalledManifest(fileURLToPath(new URL("../..", import.meta.url)), { version: "0.0.4" })
+const packageVersion = (JSON.parse(readFileSync(new URL("../../package.json", import.meta.url), "utf8")) as { readonly version: string }).version
+const read = readInstalledManifest(fileURLToPath(new URL("../..", import.meta.url)), { version: packageVersion })
 assert.equal(read.ok, true, read.ok ? "" : read.problems.join("; "))
 if (!read.ok) throw new Error("fixtures")
 const installed = read.value
@@ -168,8 +172,9 @@ test("the entry point's setup wires the grant verifier, so act previews and comm
   Object.defineProperty(globalThis, ACTION_KEY, { value: published, configurable: true, writable: true })
   try {
     const host = doors()
-    // The real entry point: `Plugin.define({ id, setup })`. Nothing below calls `register` itself.
-    const dispose = await setup(host.ctx)
+    const trusted = trustedHost(CONSUMER)
+    // The real entry point: `createPlugin` with a trusted host registration, as the loader supplies it.
+    const dispose = await setup(host.ctx, trusted.registration)
     try {
       let grants = 0
       const actHost: ActHost = {
@@ -231,6 +236,7 @@ test("the entry point's setup wires the grant verifier, so act previews and comm
       assert.equal(written[0]?.text, "Through the entry point.")
     } finally {
       await dispose()
+      trusted.close()
     }
   } finally {
     delete (globalThis as Record<PropertyKey, unknown>)[ACTION_KEY]

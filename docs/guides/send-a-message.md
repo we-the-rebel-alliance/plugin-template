@@ -56,7 +56,8 @@ created and the words it posted. It emits `changed` so every app re-reads the fe
 ## Under an ask
 
 `send_message` declares `effect: "ask"`, so the host asks before the commit under `access: "all"` as well as under
-`access: "ask-changes"`: the manifest narrows the level, and a level never widens it. The plan is what the person sees,
+`access: "ask-changes"`: the manifest narrows the level, and a level never widens it. The action also declares
+`title: "Send message"`, a description, `reversible: false` and `effects: ["notify"]`. The plan is what the person sees,
 and the commit runs only after the ask is answered, or with a host-signed grant for that plan. Under the `read-only`
 level the commit is refused with `PERMISSION_DENIED`. A commit that reaches the plugin with neither an answered
 ask nor a valid grant is refused, so the words that post are always words a person saw.

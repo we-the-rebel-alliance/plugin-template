@@ -1,8 +1,8 @@
 {
   "name": "@we-the-rebel-alliance/plugin-template",
-  "version": "0.0.4",
+  "version": "0.0.0-beta",
   "private": true,
-  "description": "A conforming OpenCode plugin on plugin-contract v0: accounts over MCP, a fake provider, an events source and docs",
+  "description": "A conforming beta OpenCode plugin on plugin-contract v2: accounts over MCP, a fake provider, an events source and docs",
   "license": "MIT",
   "type": "module",
   "repository": {
@@ -34,11 +34,11 @@
     "NOTICE"
   ],
   "capabilities": {
-    "version": 1,
+    "version": 2,
     "plugin": {
       "name": "example",
       "title": "Example",
-      "summary": "A fake MCP provider that shows the plugin layout: two accounts, one events source and a deterministic answer.",
+      "summary": "Use the fake Example plugin to check status, probe accounts, list channels, read messages and preview then send one message. Beta plugin targeting OpenCode 2.6.7; untested releases report untested status, and its in-memory provider makes no network call.",
       "vendor": {
         "id": "example",
         "name": "Example",
@@ -59,11 +59,8 @@
         }
       ],
       "host": {
-        "opencode": ">=2.5.1 <2.7.0",
-        "tested": [
-          "2.6.4",
-          "2.5.1"
-        ]
+        "opencode": "2.6.7",
+        "tested": []
       }
     },
     "accounts": {
@@ -103,7 +100,7 @@
         "allowUntestedHost": {
           "type": "boolean",
           "default": false,
-          "description": "Start outside the tested OpenCode range."
+          "description": "Accepted and has no effect. The plugin starts on other OpenCode versions, and status reports them as untested."
         }
       },
       "additionalProperties": false
@@ -193,13 +190,19 @@
         "maxBytes": 65536,
         "urlHosts": [
           "files.example.com"
-        ]
+        ],
+        "category": "chat"
       }
     ],
     "actions": [
       {
         "id": "example.messages.send",
-        "effect": "notify",
+        "title": "Send message",
+        "description": "Post one reviewed message to a channel through the fake provider.",
+        "reversible": false,
+        "effects": [
+          "notify"
+        ],
         "preview": "plan_send",
         "commit": "send_message",
         "input": {
@@ -265,6 +268,20 @@
             "trust"
           ],
           "additionalProperties": false
+        },
+        "appliesTo": {
+          "sources": [
+            "example.messages"
+          ],
+          "events": [
+            {
+              "kind": "message",
+              "input": {
+                "channel": "ids.channel_id"
+              },
+              "promptField": "text"
+            }
+          ]
         }
       }
     ],
@@ -280,15 +297,15 @@
     "fixtures": "node scripts/record-fixture.mjs",
     "docs": "plugin-kit docs",
     "docs:check": "plugin-kit docs --check",
-    "check": "npm run lint && npm run typecheck && npm run bundle && npm run test && npm run pack && plugin-kit docs --check && node scripts/check-copy.mjs",
+    "check": "npm run lint && npm run typecheck && npm run bundle && npm run test && npm run pack && plugin-kit docs --check && node scripts/check-cold-copy.mjs",
     "pack": "node scripts/check-pack.mjs"
   },
   "devDependencies": {
     "@biomejs/biome": "2.6.9",
-    "@opencode/plugin": "2.6.4",
-    "@opencode/sdk": "2.6.4",
+    "@opencode/plugin": "2.6.7",
+    "@opencode/sdk": "2.6.7",
     "@types/node": "24.19.2",
-    "@we-the-rebel-alliance/plugin-contract": "git+https://github.com/we-the-rebel-alliance/plugin-contract.git#v0.10.0",
+    "@we-the-rebel-alliance/plugin-contract": "git+https://github.com/we-the-rebel-alliance/plugin-contract.git#v0.0.0-beta.1",
     "esbuild": "0.28.2",
     "typescript": "5.9.3",
     "yaml": "2.9.1"

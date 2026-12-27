@@ -12,26 +12,30 @@
  */
 import assert from "node:assert/strict"
 import { generateKeyPairSync } from "node:crypto"
+import { existsSync, mkdtempSync, readFileSync, rmSync } from "node:fs"
+import { tmpdir } from "node:os"
+import { join } from "node:path"
 import { test } from "node:test"
 import { fileURLToPath } from "node:url"
 import type { AgentLike, PermissionRule } from "@we-the-rebel-alliance/plugin-contract/access"
 import { act, type ActHost } from "@we-the-rebel-alliance/plugin-contract/act"
 import { accountsOf } from "@we-the-rebel-alliance/plugin-contract/accounts"
 import { signGrant } from "@we-the-rebel-alliance/plugin-contract/grant"
-import type { HandlerTable, RegisterContext } from "@we-the-rebel-alliance/plugin-contract/register"
-import { register } from "@we-the-rebel-alliance/plugin-contract/register"
+import { register, type HandlerTable, type RegisterContext } from "@we-the-rebel-alliance/plugin-contract/register"
 import { handlersFor } from "../../src/handlers/index.ts"
 import { grantWiring } from "../../src/grants.ts"
 import { readInstalledManifest } from "@we-the-rebel-alliance/plugin-contract/manifest"
 import { manifest, maxBytes, packageName } from "../../src/manifest.ts"
 import { createProvider } from "../../src/provider/client.ts"
+import { trustedHost } from "../support/trusted-host.ts"
 
 const ACCOUNT = "work"
 const CONSUMER = "consumer:test"
 const NOW = 1_800_000_000
 
 /** The installed manifest, as an app reads it from disk: the action's declared output is what `act` checks. */
-const read = readInstalledManifest(fileURLToPath(new URL("../..", import.meta.url)), { version: "0.0.4" })
+const packageVersion = (JSON.parse(readFileSync(new URL("../../package.json", import.meta.url), "utf8")) as { readonly version: string }).version
+const read = readInstalledManifest(fileURLToPath(new URL("../..", import.meta.url)), { version: packageVersion })
 assert.equal(read.ok, true, read.ok ? "" : read.problems.join("; "))
 if (!read.ok) throw new Error("fixtures")
 const installed = read.value
@@ -42,6 +46,7 @@ const OPTIONS = { accounts: { [ACCOUNT]: {}, personal: {} }, access: "all" }
 interface Doors {
   readonly ctx: RegisterContext
   readonly tools: Map<string, (input: unknown, call?: unknown) => Promise<unknown>>
+  readonly asks: Array<Readonly<Record<string, unknown>>>
   readonly call: (sessionID: string, method: string, input: unknown, grant?: { readonly grant: string; readonly consumer: string }) => Promise<unknown>
 }
 
@@ -50,6 +55,7 @@ function doors(): Doors {
   const agents: { id: string; permissions: PermissionRule[] }[] = [{ id: "build", permissions: [] }]
   const sessions = new Map<string, PermissionRule[]>([["ses_test", [ALLOW]]])
   const tools = new Map<string, (input: unknown, call?: unknown) => Promise<unknown>>()
+  const asks: Array<Readonly<Record<string, unknown>>> = []
   let rpc: { methods: Record<string, { input: unknown; handler: (raw: unknown, call: unknown) => Promise<unknown> }> } | undefined
   let namespace = ""
 
@@ -77,12 +83,14 @@ function doors(): Doors {
       async transform(callback: (editor: {
         namespace(value: { readonly name: string; readonly description: string }): void
         add(tool: { readonly name: string; readonly execute: (input: unknown, call: unknown) => Promise<unknown> }): void
+        list(): readonly unknown[]
       }) => void) {
         const added: string[] = []
         callback({
           namespace(value) {
             namespace = value.name.replaceAll(".", "_")
           },
+          list: () => [],
           add(tool) {
             const id = namespace === "" ? tool.name : `${namespace}_${tool.name}`
             tools.set(id, tool.execute)
@@ -106,7 +114,8 @@ function doors(): Doors {
         return { dispose: async () => undefined }
       },
       // Every ask is answered yes: the person confirmed, which is what `act` models.
-      async assert() {
+      async assert(request: Readonly<Record<string, unknown>>) {
+        asks.push(request)
         return undefined
       },
       async list() {
@@ -147,7 +156,7 @@ function doors(): Doors {
     if (answer instanceof Error) throw answer
     return answer
   }
-  return { ctx: context, tools, call }
+  return { ctx: context, tools, asks, call }
 }
 
 /** The plugin's handlers over the fake provider, as `setup` builds them. */
@@ -157,8 +166,8 @@ function handlers(): HandlerTable {
   if (!plan.ok) throw new Error("fixtures")
   return handlersFor({
     manifest,
-    version: "0.0.4",
-    hostVersion: "2.6.4",
+    version: packageVersion,
+    hostVersion: "2.6.7",
     accounts: plan.value.accounts,
     maxBytes,
     provider: createProvider({ plugin: manifest.plugin.name, package: packageName }),
@@ -193,7 +202,8 @@ test("act previews, confirms and commits the action through the real register, a
       { now: () => NOW },
     )
     assert.ok(wiring !== undefined, "the published key and the storage did not wire a verifier")
-    const registration = await register(host.ctx, manifest, handlers(), { grant: wiring })
+    const trusted = trustedHost(CONSUMER)
+    const registration = await trusted.registration.register(host.ctx, manifest, handlers(), { grant: wiring })
     try {
       const value = installed
       assert.ok(value.manifest.actions.length > 0)
@@ -279,8 +289,79 @@ test("act previews, confirms and commits the action through the real register, a
       if (!again.ok) assert.match(JSON.stringify(again.failure), /PLAN_USED|GRANT_INVALID/)
     } finally {
       await registration.dispose()
+      trusted.close()
     }
   } finally {
     delete (globalThis as Record<PropertyKey, unknown>)[Symbol.for("metal.action-key")]
+  }
+})
+
+test("a forced RPC question carries required metadata and no save", async () => {
+  const { ctx, asks, call } = doors()
+  const trusted = trustedHost(CONSUMER)
+  const registration = await trusted.registration.register(ctx, manifest, handlers())
+  try {
+    const planned = (await call("ses_test", "plan_send", { channel: "C1", text: "A forced question.", account: "work" })) as { readonly planId?: string }
+    assert.equal(typeof planned.planId, "string")
+    const committed = (await call("ses_test", "send_message", { planId: planned.planId })) as { readonly output?: { readonly text?: string } }
+    assert.equal(committed.output?.text, "A forced question.")
+    const forced = asks.filter((entry) => entry.action === "example.send_message")
+    assert.equal(forced.length, 1)
+    const ask = forced[0]
+    assert.ok(ask !== undefined)
+    assert.equal(ask.action, "example.send_message")
+    assert.equal(ask.save, undefined)
+    assert.equal((ask.metadata as { readonly required?: unknown }).required, true)
+    assert.equal(typeof (ask.metadata as { readonly input?: unknown }).input, "object")
+    const metadataInput = (ask.metadata as { readonly input?: Record<string, unknown> }).input
+    assert.ok(metadataInput !== undefined && Object.keys(metadataInput).includes("planId"))
+  } finally {
+    await registration.dispose()
+    trusted.close()
+  }
+})
+
+test("an unhosted commit asks through permission.assert and journals its plan locally without claims", async () => {
+  const directory = mkdtempSync(join(tmpdir(), "plugin-unhosted-"))
+  const { ctx, asks, call } = doors()
+  const registration = await register(ctx, manifest, handlers(), { execution: { path: join(directory, "execution.sqlite") } })
+  try {
+    const planned = (await call("ses_test", "plan_send", { channel: "C1", text: "An unhosted commit.", account: "work" })) as { readonly planId?: string }
+    assert.equal(typeof planned.planId, "string")
+    const before = asks.length
+    const committed = (await call("ses_test", "send_message", { planId: planned.planId })) as { readonly output?: { readonly text?: string } }
+    assert.equal(committed.output?.text, "An unhosted commit.")
+    const forced = asks.slice(before).filter((entry) => entry.action === "example.send_message")
+    assert.equal(forced.length, 1)
+    const first = forced[0]
+    assert.ok(first !== undefined)
+    assert.equal(first.save, undefined)
+    assert.equal((first.metadata as { readonly required?: unknown }).required, true)
+    assert.equal(typeof (first.metadata as { readonly input?: unknown }).input, "object")
+    assert.equal(existsSync(join(directory, "execution.sqlite")), true)
+    const page = (await call("ses_test", "events_list", { source: "messages", account: "work", since: "2026-11-01T00:00:00.000Z" })) as {
+      readonly trust?: string
+      readonly owner?: Record<string, unknown>
+      readonly events: ReadonlyArray<{ readonly text?: string }>
+    }
+    assert.equal(page.trust, "untrusted")
+    assert.equal(page.owner?.verified, undefined)
+    assert.equal(page.events.filter((event) => event.text === "An unhosted commit.").length, 1)
+    const status = (await call("ses_test", "status", {})) as Record<string, unknown>
+    assert.equal(status["state"], "ready")
+    assert.equal(status["issuer"], undefined)
+    assert.equal(status["person"], undefined)
+    assert.equal(status["project"], undefined)
+    assert.equal(status["grant"], undefined)
+    // A repeated commit of the same completed plan replays its first answer without posting again.
+    const replayed = (await call("ses_test", "send_message", { planId: planned.planId })) as { readonly output?: { readonly text?: string } }
+    assert.equal(replayed.output?.text, "An unhosted commit.")
+    const after = (await call("ses_test", "events_list", { source: "messages", account: "work", since: "2026-11-01T00:00:00.000Z" })) as {
+      readonly events: ReadonlyArray<{ readonly text?: string }>
+    }
+    assert.equal(after.events.filter((event) => event.text === "An unhosted commit.").length, 1)
+  } finally {
+    await registration.dispose()
+    rmSync(directory, { recursive: true, force: true })
   }
 })

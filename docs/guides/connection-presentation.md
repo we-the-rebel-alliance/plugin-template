@@ -25,8 +25,8 @@ Use the SVG as an image. Keep SVG markup out of the page source.
 
 ## Preview a connection
 
-Run from this checkout after installing dependencies with Node 24.2 or newer. The example uses the pinned
-contract and makes no provider requests.
+Run from this checkout with Node 24.2 or newer, after installing dependencies and resolving the contract through the
+staged dependency input. The example uses that contract and makes no provider requests.
 
 ```sh
 kit=node_modules/@we-the-rebel-alliance/plugin-contract/dist/presentation.js

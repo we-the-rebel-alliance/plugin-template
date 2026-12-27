@@ -36,15 +36,18 @@ plugin-contract · plugin-kit T0/T1 · reusable CI · OpenMono docs
 
 <!-- header:end -->
 
-Example is a conforming OpenCode plugin on [plugin-contract](https://github.com/we-the-rebel-alliance/plugin-contract)
-v0: it reads one account's messages through an MCP server that holds the credentials, reports status and probe answers,
+Example is a conforming beta OpenCode plugin on [plugin-contract](https://github.com/we-the-rebel-alliance/plugin-contract)
+v2: it reads one account's messages through an MCP server that holds the credentials, reports status and probe answers,
 and sends one message after a preview a person confirms. Every answer comes from a deterministic fake provider, so its
 tests and its conformance fixture run with no network and no sign-in.
 
-This repository is a template. Copy it, run `npm ci`, then `scripts/new-plugin.sh <name>`, which renames every
-placeholder. The conformance gate runs on that copy, because the template's own package is named for its repository,
-not for the example plugin. [Replace the fake provider](docs/guides/replace-the-provider.md) then lists the pages to
-rewrite for the vendor.
+This repository is a template. Copy it, run `npm ci --ignore-scripts`, then run `scripts/new-plugin.sh <name>` (2 to 31
+lowercase letters or digits). The script renames every placeholder, rebuilds `dist/index.js`, records
+`fixtures/conformance.json`, removes itself and `scripts/check-cold-copy.mjs`, and leaves a clean v2 plugin. Run
+`npm run check` to verify the copy. The conformance gate runs on a generated cold copy, because this repository's own
+package is named for the template repository rather than for the example plugin. `package.json` pins
+`@we-the-rebel-alliance/plugin-contract`, so a normal install needs no external staged inputs.
+[Replace the fake provider](docs/guides/replace-the-provider.md) then lists the pages to rewrite for the vendor.
 
 ## What it does
 
@@ -59,20 +62,20 @@ rewrite for the vendor.
   `example-work` and `example-personal`.
 - **Sends one message, previewed first.** `plan_send` previews the exact words, the channel they reach and the cost, and
   `send_message` commits only the plan a person confirmed, then emits `changed` so every app re-reads the feed.
-- **Gives the agent one skill.** The `example` skill says when to read, which account to pass, when to preview a send
-  and what each error means.
+- **Gives the agent one skill.** The `example` skill says when to read, which account to pass, when to preview a send,
+  shows titled inputs and what each error means.
 
 ## Contract
 
-- **For:** a conforming OpenCode plugin on plugin-contract v0, whose vendor holds the credentials in an MCP server:
+- **For:** a conforming beta OpenCode plugin on plugin-contract v2, whose vendor holds the credentials in an MCP server:
   one account per alias, one events source and one write.
 - **Not for:** a real vendor integration as shipped: the provider is fake and every answer is invented. A plugin for a
   real service replaces `src/provider/` and lives in its own `<name>-plugin` repository.
-- **Publishes:** a GitHub Release for each `v<version>` tag with the packed plugin tarball (manifest capabilities
-  version 1, on plugin-contract v0), its `conformance.json` and `SHA256SUMS`; nothing to npm.
-- **Consumes:** `@we-the-rebel-alliance/plugin-contract` v0.10.0, pinned in `package-lock.json` at commit
-  `2b82d278d07186852382fba26b51f974f3529466`; OpenCode's `@opencode/plugin` and `@opencode/sdk` 2.6.4, pinned exactly
-  in `devDependencies`. It has no runtime dependency: the contract modules are bundled into `dist/index.js`.
+- **Publishes:** a GitHub Release for each release tag (`v<version>` matching `package.json`) with the packed plugin
+  tarball (manifest capabilities version 2, on plugin-contract v2) and the release assets; nothing to npm.
+- **Consumes:** `@we-the-rebel-alliance/plugin-contract` v0.0.0-beta.1, at commit `db6f0b6c3d407022e0ec8527df9063589a33fc10`, pinned directly in `package.json`. OpenCode's
+  `@opencode/plugin` and `@opencode/sdk` 2.6.7 are pinned exactly in `devDependencies`. It has no runtime dependency:
+  the contract modules are bundled into `dist/index.js`.
 - **Run by:** the plugin repositories that start from it; `deploy` does not run it.
 
 ## Highlights
@@ -85,16 +88,24 @@ rewrite for the vendor.
   `effect: "ask"`, so a person confirms it under `all` and under `ask-changes`; `read-only` refuses it.
 - **Untrusted by default.** Every answer is `trust: "untrusted"`, and the provider screens secrets and instruction-shaped
   text before it delivers an event.
-- **A tested host range.** `>=2.5.1 <2.7.0`, tested on 2.6.4 and checked before anything registers, with
-  `HOST_UNTESTED` outside it.
+- **A truthful beta host gate.** `assertHost` checks the required host APIs and starts on any OpenCode release. OpenCode 2.6.7 is the target and `tested` stays empty until stock binary proof, so status reports an untested release in `host.note`; only a missing required API is refused, with its name. `allowUntestedHost` is reserved and ignored.
 - **Generated docs.** The capability and error tables in this README come from `package.json` `capabilities`.
 - **One recorded fixture.** The conformance answers replay through the handlers, so an answer cannot drift.
 
 ## 30-second start
 
+This template is the demonstration: it has no plugin of its own to install. A copy installs from its own published
+release tag:
+
 ```sh
-opencode plugin add github:we-the-rebel-alliance/plugin-template
-opencode
+opencode plugin add github:we-the-rebel-alliance/<name>-plugin#v0.0.0-beta
+```
+
+To try a copy before its first tag, run `npm run bundle`, then name its folder in the `opencode.json` of a project
+(`opencode plugin add` takes only npm and Git packages):
+
+```json
+{ "plugins": ["file:///absolute/path/to/<name>-plugin"] }
 ```
 
 On first use, ask the agent for the plugin's `status`: it names the version, the OpenCode host, the `default` alias and
@@ -138,13 +149,13 @@ the first page and previews a message.
 
 ### Sources
 
-| Source | Kind | Reads or output | Method | Cost |
-|---|---|---|---|---|
-| `example.messages` | events | `message` | `events_list` | free |
+| Source | Kind | Reads or output | Method | Category | Private | Operations | Cost |
+|---|---|---|---|---|---|---|---|
+| `example.messages` | events | `message` | `events_list` | chat | true | `example.messages.list`, `example.users.get` | free |
 
 ### Actions
 
-| Action | Effect | Preview | Commit |
+| Action | Effects | Preview | Commit |
 |---|---|---|---|
 | `example.messages.send` | notify | `plan_send` | `send_message` |
 
@@ -184,7 +195,8 @@ the first page and previews a message.
 ## Development
 
 Node 24 builds the plugin. `dist/index.js` is committed, because a tag installs with no build, so run `npm run bundle`
-after a source change and commit it with the change.
+after a source change and commit it with the change. After changing the fake provider or a preview line, run
+`npm run fixtures` to update `fixtures/conformance.json`.
 
 ```sh
 npm ci --ignore-scripts
@@ -192,8 +204,13 @@ npm run check
 npm run test
 ```
 
-`npm run check` is the gate CI runs: lint, typecheck, the bundle diff, the tests, the pack check, `plugin-kit docs --check`
-and the renamed copy's conformance check. `npm run test` runs the tests alone.
+`package.json` pins `@we-the-rebel-alliance/plugin-contract` directly, so a clean checkout needs no extra environment
+variables. `npm run check` is the gate CI runs: lint, typecheck, the bundle diff, the tests, the pack check,
+`plugin-kit docs --check` and the generated cold copy's conformance checks (which becomes `plugin-kit check` in a
+renamed copy). `npm run test` runs the tests alone.
+
+If you need to test against an unpublished contract tarball from outside the repository, `scripts/staged-contract.mjs`
+and `node scripts/bootstrap-ci.mjs` accept external `staged-dependency.v1` inputs.
 
 Build the documentation site the way CI does:
 
@@ -203,20 +220,15 @@ python3 -m venv .venv
 .venv/bin/mkdocs build --strict
 ```
 
-`package.json` pins the contract to
-`git+https://github.com/we-the-rebel-alliance/plugin-contract.git#v0.10.0`: move the pin to the contract's next release
-tag, and never follow a branch. [CONTRIBUTING.md](CONTRIBUTING.md) has the layout, the conventions and the pull request
-rules, and [AGENTS.md](AGENTS.md) is the working guide.
+[CONTRIBUTING.md](CONTRIBUTING.md) has the layout, the conventions and the pull request rules, and
+[AGENTS.md](AGENTS.md) is the working guide.
 
 ## Release
 
-A release is a tag. The version and the `CHANGELOG.md` section are prepared in a
-`chore(release): prepare vX.Y.Z` pull request. The lead runs `npx plugin-kit release <version>` on a `master` commit that
-CI passed, which runs the checks and cuts the tag locally, and the owner pushes the tag. `release.yml` then checks the
-tag against `package.json`, packs the package, writes the renamed copy's `conformance.json` and bare-filename
-`SHA256SUMS`, checks the files against them, and attaches all three to the
-[GitHub Release](https://github.com/we-the-rebel-alliance/plugin-template/releases). Releases are not published to npm; a
-consumer pins `github:<owner>/plugin-template#v<version>`. The steps are in
+A release is an annotated `v<version>` tag on a green commit of `master`, matching `package.json` (for example,
+`v0.0.0-beta` for `0.0.0-beta`). A new plugin enables its release workflow
+and pushes `v<version>` to publish its GitHub Release. Releases are not published to npm; a consumer pins
+`github:<owner>/<name>-plugin#v<version>`. The steps are in
 [release](https://we-the-rebel-alliance.github.io/plugin-template/development/release/).
 
 ## Licence

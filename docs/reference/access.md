@@ -10,7 +10,8 @@
 
 Example has one write, `send_message`, and it declares `effect: "ask"`. That narrows every level: under `all` and under
 `ask-changes` the person confirms the plan before the commit runs, and under `read-only` the commit is refused with
-`PERMISSION_DENIED`. Every read runs at all three levels.
+`PERMISSION_DENIED`. Every read runs at all three levels. The action also declares `effects: ["notify"]`, separate
+from the method's permission narrowings. OpenCode 2.6.7 is the supported target; an untested release starts and reports untested status, and `allowUntestedHost` is ignored.
 
 ## How the write asks
 
