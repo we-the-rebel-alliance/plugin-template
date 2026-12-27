@@ -1,14 +1,14 @@
 # CI
 
-Three workflows run on the organisation's own runners. Every job asks for `boxd-public` by name; a pull request from a
+The organisation's own workflows run on its runners. Every job asks for `boxd-public` by name; a pull request from a
 fork waits for approval before it runs there.
 
 ## `ci.yml`
 
 | Job | Does |
 |---|---|
-| `check` | `npm ci --ignore-scripts`, then `npm run check`, which is lint, typecheck, the bundle diff, the tests, the pack check, the docs check and the conformance check |
-| `install` | installs OpenCode 2.5.1 in an isolated `HOME` and checks the pushed plugin server, presentation and icons |
+| `check` | `node scripts/bootstrap-ci.mjs`, then lint, typecheck, the bundle diff, the tests, the pack check, the generated cold copy check and the docs check |
+| `install` | installs OpenCode 2.6.7 in an isolated `HOME` and checks the pushed plugin server, presentation and icons |
 | `docs` | calls `reusable-docs.yml@master` to build the site with `mkdocs build --strict` |
 | `actionlint` | calls `reusable-actionlint.yml@master` to check every workflow |
 | `repo-check` | calls `reusable-repository-check.yml@master` (`kind: plugin`) for repository standards |
@@ -19,6 +19,24 @@ fork waits for approval before it runs there.
 succeed, so a red `docs` job fails the required check and not only a side workflow. The workflow also runs on
 `merge_group`, so a merge queue waits for the same gate, and its concurrency group cancels a superseded pull request
 run but never a push to `master`.
+
+`package.json` pins the contract beta tag, so `bootstrap-ci.mjs` installs it with `npm ci --ignore-scripts` on a clean
+checkout. The `check` job can also verify explicit staged inputs named by the repository variables
+`PLUGIN_CONTRACT_STAGED_LOCK` and `PLUGIN_CONTRACT_STAGED_ASSETS`; explicit staged inputs require both paths, and empty
+or whitespace-only values count as absent. The bootstrap verifies the lock and assets before installing
+anything, runs `npm ci --ignore-scripts` without package or caller lifecycle execution, and extracts only the verified
+tarball. No download URL or live ref is used by the bootstrap.
+For a local offline run with a warmed npm cache:
+
+```sh
+export PLUGIN_CONTRACT_STAGED_LOCK="<path/to/staged-dependency.json>"
+export PLUGIN_CONTRACT_STAGED_ASSETS="<path/to/assets>"
+node scripts/bootstrap-ci.mjs --offline
+npm run check
+```
+
+Without the explicit staged inputs, only dependency-free focused checks such as
+`node --test test/unit/staged-contract.test.ts test/unit/release-contract-vectors.test.ts` can run in a clean checkout.
 
 ## `docs.yml`
 
@@ -35,9 +53,8 @@ branch builds and stops. Pages itself is a repository setting.
 
 ## `release.yml`
 
-A `v*` tag on a `master` commit whose CI passed creates the GitHub Release. The workflow checks that the tag names
-`package.json`'s version, runs the gate, writes the renamed copy's conformance report, packs the package, writes
-bare-filename `SHA256SUMS`, checks the files against it and creates the non-draft Release. Nothing is published to npm.
+This template has no `release.yml` of its own. A new plugin adds one pinned to the shared release workflow; pushing an
+annotated `v<version>` tag on a green commit of `master` starts it.
 
 ## What the bundle proves
 
@@ -48,10 +65,6 @@ produce. A source change without a fresh bundle fails there, not at install time
 
 The template's own package is named for its repository, `@we-the-rebel-alliance/plugin-template`, while its plugin id is
 `example`. `plugin-contract` derives a plugin package from the plugin id, so `npm run check` ends with
-`scripts/check-copy.mjs`: it copies the repository, renames the copy with `scripts/new-plugin.sh acme`, checks the renamed
-presentation and packed exports, then runs `plugin-kit check` there. The copy is the `<name>-plugin` the contract checks.
-
-That same name rule is why the release job is this repository's own and not the organisation's reusable plugin release
-yet: the reusable workflow runs `plugin-kit check` on the tagged tree, which exits 1 here on `names.package`. A copy
-passes, so `release.yml` keeps writing the copy's report. The workflow moves to the reusable one once the contract's
-name rule admits this repository.
+`scripts/check-cold-copy.mjs`: it makes a cold copy, generates a new plugin with `scripts/new-plugin.sh acme`, installs
+the generated tree cold against the exact contract input, validates its lock and metadata, and runs its gates including
+`plugin-kit check`. The generated copy is the `<name>-plugin` the contract checks.

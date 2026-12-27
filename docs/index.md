@@ -4,7 +4,7 @@
 A conforming OpenCode plugin: one MCP account mechanism, one events source and a fake provider.
 </p>
 
-Example is a working OpenCode plugin on plugin-contract v0. It registers one MCP server per account alias, reads that
+Example is a working beta OpenCode plugin on plugin-contract v2. It registers one MCP server per account alias, reads that
 alias's messages through the vendor's MCP server, lists the channels a person may confirm, and answers status and probe
 without holding a credential. It sends one message, after a preview a person confirms.
 
@@ -23,7 +23,7 @@ client and keeps the handlers as they are.
 
 ## Requirements
 
-- OpenCode `>=2.5.1 <2.7.0`, tested on `2.6.4`.
+- OpenCode 2.6.7 is the supported target. `tested` stays empty until stock binary proof; another release starts and reports untested status in `host.note`, and `allowUntestedHost` is reserved and ignored.
 - Node 24 to build it. An install needs no build, because `dist/index.js` is committed.
 
 ## What it is not

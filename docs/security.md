@@ -34,9 +34,17 @@ string, a token or a credential.
 
 The one write follows the contract's plan flow: `plan_send` previews `output`, `reaches`, `changes`, `cost` and
 `trust`, then `send_message` receives the stored plan as `call.plan`, posts only the words the person saw and emits
-`changed`. The action is declared in `capabilities.actions` with `effect: "notify"`, and a call runs under either an
-OpenCode permission ask or a host-signed action grant verified by the contract's `grant` module. A non-read method over
-RPC that has neither is refused with `PERMISSION_DENIED`.
+`changed`. The action is declared in `capabilities.actions` with `title`, `description`, `reversible: false` and
+`effects: ["notify"]`; the method keeps `effect: "ask"`, and a call runs under either an OpenCode permission ask or a
+host-signed action grant verified by the contract's `grant` module. A non-read method over RPC that has neither is
+refused with `PERMISSION_DENIED`.
+
+`register` keeps each preview and its result in `opencode/plugin-data/<name>/execution.sqlite` inside the person's data
+folder (`$XDG_DATA_HOME`, otherwise `~/.local/share`), readable only by that account. It holds the whole preview, with
+message text and names and whatever the question shortens, and no sign-in token or key. A plan can be committed for 15
+minutes, also after a restart, and the commit asks as always; an uncommitted preview is deleted at the next preview
+after its 15 minutes, but a restart or a late commit attempt can keep it for seven more days, a finished one goes after
+seven days, and one whose outcome is unknown stays so nothing is sent twice.
 
 ## Reporting
 

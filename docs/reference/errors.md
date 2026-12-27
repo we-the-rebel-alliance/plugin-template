@@ -29,6 +29,10 @@ plugin's error means the same as another's.
 | `OPTIONS_INVALID` | the plugin's options do not match their schema |
 | `UNAVAILABLE` | the provider could not be reached |
 
+An OpenCode release other than 2.6.7 is not refused with `HOST_UNTESTED`: the plugin starts and `status` reports it as
+untested. Only a missing required host function refuses startup, naming it, and `allowUntestedHost` is accepted with no
+effect.
+
 ## Example's own codes
 
 None. The plugin declares no code of its own, so every failure it answers is one of the contract's.

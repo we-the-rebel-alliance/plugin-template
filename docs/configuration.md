@@ -7,7 +7,7 @@ The options and their defaults, generated from `capabilities.options`.
 |---|---|---|---|
 | `access` | `all` \| `ask-changes` \| `read-only` | `"all"` | How much the plugin's methods may do. |
 | `accounts` | object | none | One profile per account alias. |
-| `allowUntestedHost` | boolean | `false` | Start outside the tested OpenCode range. |
+| `allowUntestedHost` | boolean | `false` | Accepted and has no effect. The plugin starts on other OpenCode versions, and status reports them as untested. |
 <!-- /generated:configuration -->
 
 ## Configure two accounts
@@ -26,5 +26,5 @@ The options and their defaults, generated from `capabilities.options`.
 - `access` is the ceiling. `all` runs every method, `ask-changes` asks before a non-read and `read-only` refuses one.
 - `accounts` is one profile per alias. A profile's `region` is a placeholder the fake provider ignores; a real plugin
   declares the fields its vendor needs.
-- `allowUntestedHost` starts the plugin outside `>=2.5.1 <2.7.0`. Leave it `false`: the plugin refuses an untested host
-  with `HOST_UNTESTED` and a next step.
+- `allowUntestedHost` is accepted and has no effect. The plugin starts on other OpenCode versions, and `status` reports
+  them as untested.

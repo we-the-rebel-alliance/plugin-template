@@ -30,63 +30,79 @@ interface Manifest {
 
 const manifest = JSON.parse(read("package.json")) as Manifest
 
-test("every page names the tested OpenCode release the manifest lists, and no older one as the tested host", () => {
-  const tested = manifest.capabilities?.plugin?.host?.tested ?? []
-  assert.ok(tested.length > 0, "package.json capabilities.plugin.host.tested is empty")
-  // The pinned host packages are the tested release: a bump that moves one and not the other is drift.
+test("the manifest names the exact beta host and the pinned host packages, and no page names an older host", () => {
+  const host = manifest.capabilities?.plugin?.host
+  assert.equal(host?.opencode, "2.6.7", "package.json capabilities.plugin.host.opencode must be exactly 2.6.7")
+  assert.deepEqual(host?.tested, [], "tested stays empty until stock binary proof")
   for (const name of ["@opencode/plugin", "@opencode/sdk"]) {
-    assert.ok(tested.includes(String(manifest.devDependencies?.[name])), `package.json pins ${name} ${String(manifest.devDependencies?.[name])}, and the manifest tests ${tested.join(", ")}`)
+    assert.equal(String(manifest.devDependencies?.[name]), "2.6.7", `package.json must pin ${name} to 2.6.7`)
   }
-  const pagesText = pages().map((page) => ({ page, text: read(page) }))
-  // Every shape a page names one release in: what it was tested on, the two host packages, the install smoke test and
-  // a "real OpenCode X host". A range such as `>=2.4.1 <2.5.0` carries a `>=` or `<` before the number, so it is not
-  // read as a single release, and `CHANGELOG.md` is not a page.
   const shapes = [
     /tested on `?(\d+\.\d+\.\d+)`?/g,
     /@opencode\/(?:plugin|sdk)`? (\d+\.\d+\.\d+)/g,
     /(?:installs?|real) OpenCode `?(\d+\.\d+\.\d+)`?/g,
   ]
-  for (const { page, text } of pagesText) {
+  for (const page of pages()) {
+    const text = read(page)
     for (const shape of shapes) {
       for (const match of text.matchAll(shape)) {
-        const release = match[1] ?? ""
-        assert.ok(tested.includes(release), `${page} names OpenCode ${release}, and the manifest tests ${tested.join(", ")}`)
+        assert.equal(match[1], "2.6.7", `${page} names OpenCode ${match[1]}, not the exact beta host 2.6.7`)
+      }
+    }
+    for (const older of ["2.6.6", "2.6.4", "2.5.1", "2.7.0"]) {
+      assert.ok(!text.includes(older), `${page} names the retired or unsupported OpenCode release ${older}`)
+    }
+  }
+})
+
+test("the deleted contract pin is absent, and any production pin is an exact beta tag with a full commit", () => {
+  const legacyCommit = "2b82d278d07186852382fba26b51f974f3529466"
+  const manifestText = read("package.json")
+  const lockText = read("package-lock.json")
+  assert.ok(!manifestText.includes("v0.10.0"), "package.json carries the deleted v0.10.0 contract pin")
+  assert.ok(!manifestText.includes(legacyCommit), "package.json carries the deleted legacy commit")
+  assert.ok(!lockText.includes(legacyCommit), "package-lock.json carries the deleted legacy commit")
+  const lock = JSON.parse(lockText) as {
+    readonly packages?: Record<string, { readonly version?: string; readonly resolved?: string }>
+  }
+  const dev = manifest.devDependencies?.["@we-the-rebel-alliance/plugin-contract"]
+  const contract = lock.packages?.["node_modules/@we-the-rebel-alliance/plugin-contract"]
+  if (dev === undefined) {
+    assert.equal(contract, undefined, "the lockfile resolves plugin-contract without a package.json production pin")
+    assert.ok(!lockText.includes("node_modules/@we-the-rebel-alliance/plugin-contract"), "the lockfile carries a contract resolution with no pin")
+  } else {
+    const match = /^(?:git\+https:\/\/github\.com\/we-the-rebel-alliance\/plugin-contract\.git|github:we-the-rebel-alliance\/plugin-contract)#(?:v((?:0|[1-9][0-9]*)\.(?:0|[1-9][0-9]*)\.(?:0|[1-9][0-9]*)(?:-[0-9A-Za-z-]+(?:\.[0-9A-Za-z-]+)*)?(?:\+[0-9A-Za-z-]+(?:\.[0-9A-Za-z-]+)*)?)|beta-v0\.0\.(0|[1-9][0-9]*))$/.exec(dev)
+    assert.ok(match !== null, `package.json pins plugin-contract ${dev}, not a supported version tag`)
+    const version = match[1] ?? `0.0.${match[2]}-beta`
+    assert.equal(contract?.version, version, "the lockfile contract version does not match its tag")
+    const commit = /#([0-9a-f]{40})$/.exec(String(contract?.resolved))?.[1]
+    assert.ok(commit !== undefined, `the lockfile contract resolution ${String(contract?.resolved)} names no full commit`)
+    for (const page of pages()) {
+      const text = read(page)
+      for (const found of text.matchAll(/plugin-contract` v(\d+\.\d+\.\d+(?:-[0-9A-Za-z]+(?:\.[0-9A-Za-z]+)*)?)/g)) {
+        assert.equal(found[1], version, `${page} names plugin-contract v${found[1]}, and the lockfile resolves ${version}`)
+      }
+      for (const found of text.matchAll(/`([0-9a-f]{40})`/g)) {
+        assert.equal(found[1], commit, `${page} names the contract commit ${found[1]}, and the lockfile resolves ${commit}`)
       }
     }
   }
-})
-
-test("every page names the contract release and commit the lockfile resolves", () => {
-  const lock = JSON.parse(read("package-lock.json")) as {
-    readonly packages?: Record<string, { readonly version?: string; readonly resolved?: string }>
-  }
-  const contract = lock.packages?.["node_modules/@we-the-rebel-alliance/plugin-contract"]
-  assert.ok(contract?.version !== undefined, "the lockfile carries no contract version")
-  assert.ok(contract.resolved !== undefined, "the lockfile carries no contract resolution")
-  const commit = /#([0-9a-f]{40})$/.exec(contract.resolved)?.[1]
-  assert.ok(commit !== undefined, `the lockfile's contract resolution ${contract.resolved} names no commit`)
-  assert.match(String(manifest.devDependencies?.["@we-the-rebel-alliance/plugin-contract"]), new RegExp(`#v${contract.version.replace(/\./g, "\\.")}$`))
-  for (const { page, text } of pages().map((page) => ({ page, text: read(page) }))) {
-    for (const match of text.matchAll(/plugin-contract` v(\d+\.\d+\.\d+)/g)) {
-      assert.equal(match[1], contract.version, `${page} names plugin-contract v${match[1]}, and the lockfile resolves ${contract.version}`)
-    }
-    for (const match of text.matchAll(/plugin-contract\.git#v(\d+\.\d+\.\d+)/g)) {
-      assert.equal(match[1], contract.version, `${page} pins plugin-contract #v${match[1]}, and the lockfile resolves ${contract.version}`)
-    }
-    for (const match of text.matchAll(/`([0-9a-f]{40})`/g)) {
-      assert.equal(match[1], commit, `${page} names the contract commit ${match[1]}, and the lockfile resolves ${commit}`)
-    }
+  for (const page of pages()) {
+    const text = read(page)
+    assert.ok(!text.includes("2b82d278d07186852382fba26b51f974f3529466"), `${page} names the deleted legacy contract commit`)
+    assert.ok(!text.includes("plugin-contract.git#v0.10.0"), `${page} pins the deleted legacy contract tag`)
+    assert.ok(!text.includes("v0.10.0"), `${page} names the deleted legacy contract release`)
   }
 })
 
-test("the release docs show a version placeholder, not a release the repository has moved past", () => {
+test("the release docs describe the v<version> tag flow and keep the pinned plugin release caller", () => {
   const page = read("docs/development/release.md")
-  assert.match(page, /plugin-kit release <version>/, "docs/development/release.md shows no plugin-kit release command")
-  assert.doesNotMatch(
-    page,
-    /plugin-kit release \d+\.\d+\.\d+/,
-    "docs/development/release.md names a concrete release, which the next bump leaves behind",
-  )
+  assert.match(page, /annotated `v<version>` tag on a green commit of `master`/)
+  assert.doesNotMatch(page, /plugin-kit release/, "docs/development/release.md shows the retired plugin-kit release command")
+  assert.doesNotMatch(page, /github:we-the-rebel-alliance\/plugin-template#v/, "docs/development/release.md shows an old v* tag")
+  assert.match(page, /reusable-plugin-release\.yml@[0-9a-f]{40}/, "docs/development/release.md shows no pinned reusable-plugin-release.yml caller")
+  assert.doesNotMatch(page, /reusable-release\.yml/, "docs/development/release.md names reusable-release.yml instead of reusable-plugin-release.yml")
+  assert.doesNotMatch(page, /kind:\s*plugin/, "docs/development/release.md passes the unsupported kind input")
 })
 
 test("every page reads the page it links to, and the docs site names every page", () => {

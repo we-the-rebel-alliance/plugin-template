@@ -1,8 +1,16 @@
 # Changelog
 
-**Pending changes**
+## 0.0.0-beta (2026-12-27)
 
-- Pin `plugin-contract` `v0.10.0`, commit `2b82d278d07186852382fba26b51f974f3529466`.
+- **Contract:** moves to `plugin-contract` v0.0.0-beta.1, commit `db6f0b6c3d407022e0ec8527df9063589a33fc10`.
+- Bump the beta baseline from OpenCode 2.6.6 to 2.6.7.
+- Adopt the plugin-contract v2 beta wire manifest: capabilities version 2, exact OpenCode 2.6.7 host with empty
+  `tested`, reserved `allowUntestedHost`, titled action metadata with `reversible: false` and `effects: ["notify"]`,
+  and a source with `category: "chat"`, `private: true`, operations and free cost.
+- Remove the deleted legacy plugin-contract pin without a fabricated replacement. Add the staged dependency verifier
+  and installer and generated cold copy tests.
+- Set the package version to `0.0.0-beta`, pin `@opencode/plugin` and `@opencode/sdk` to 2.6.7 and migrate the docs to
+  the v2 contract flow.
 - Check the connection metadata and exported artwork in the packed plugin.
 
 ## 0.0.4 (2026-12-19)
@@ -74,8 +82,8 @@ The template ships one declared action, self-hosted typefaces and version 0.0.0.
   pages, the CSS and JavaScript the theme loads, and a pinned `docs/requirements.txt`. The `docs` job builds it with
   `mkdocs build --strict` on the public runner and the required `ci` job needs it; `docs.yml` publishes it to GitHub
   Pages, with the deploy held to a push to master.
-- `test/unit/repository.test.ts` keeps the README, the site, the workflows and the legacy words in place, and proves a
-  renamed copy keeps them too.
+- `test/unit/docs-drift.test.ts` keeps the README, the site, the exact host and the deleted legacy words in place, and
+  `scripts/check-cold-copy.mjs` proves a renamed copy keeps them too.
 
 ## 0.0.2 (2026-12-01)
 
@@ -87,5 +95,5 @@ The template ships one declared action, self-hosted typefaces and version 0.0.0.
 ## 0.0.1 (2026-12-01)
 
 - The Release reports the conformance of a copy renamed by `scripts/new-plugin.sh`, so `conformance.json` is a passing
-  report instead of the template's own `names.package` failure. `scripts/check-copy.mjs --json <path>` writes it.
+  report instead of the template's own `names.package` failure. `scripts/check-cold-copy.mjs --json <path>` writes it.
 - `SHA256SUMS` names each release file by its bare name, so `sha256sum -c SHA256SUMS` passes in a download folder.

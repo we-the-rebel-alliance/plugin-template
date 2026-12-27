@@ -6,9 +6,9 @@ Keep the handlers, answer checks and error map in sync with what the provider re
 
 ## The one file
 
-`src/provider/client.ts` exports `mcpServerUrl`, `SOURCE`, `SCOPE_KEYS`, `createProvider` and the types the handlers
-use. The fake answers are invented; a connector answers from the vendor's MCP server instead. The endpoint itself is
-module-local: name the vendor's URL there once, and every account's server URL follows from it.
+`src/provider/client.ts` exports `mcpServerUrl`, `SOURCE`, `SCOPE_KEYS`, `createProvider` and the `Provider` type the
+handlers use. The fake answers are invented; a connector answers from the vendor's MCP server instead. The endpoint
+itself is module-local: name the vendor's URL there once, and every account's server URL follows from it.
 
 Keep the contract's shape:
 
@@ -32,7 +32,9 @@ entry per call the handlers make:
 ```
 
 The account profile moves too: `accounts.additionalProperties` declares the fields the vendor needs, such as a region or
-a workspace. A profile the vendor does not need stays empty.
+a workspace. A profile the vendor does not need stays empty. Keep manifest version 2, give each source its `category`,
+`private`, `operations` and `cost`, and give each action `title`, `description`, `reversible` and its `effects` list;
+the method `effect` (ask or deny) stays separate from the action's effects.
 
 ## The tests
 
@@ -65,9 +67,12 @@ publishes to the plugin's Pages.
 ## The whole gate
 
 ```sh
-npm ci --ignore-scripts
+export PLUGIN_CONTRACT_STAGED_LOCK="<path/to/staged-dependency.json>"
+export PLUGIN_CONTRACT_STAGED_ASSETS="<path/to/assets>"
+node scripts/bootstrap-ci.mjs
 npm run check
 ```
 
-`npm run check` runs lint, typecheck, the bundle, the tests, the pack check, `plugin-kit check` and the docs check. A
-source change also needs `npm run bundle`, because `dist/index.js` is committed and a tag installs it with no build.
+`npm run check` runs lint, typecheck, the bundle, the tests, the pack check, the docs check and the generated cold
+copy check, which runs `plugin-kit check` on the renamed copy. A source change also needs `npm run bundle`, because
+`dist/index.js` is committed and a tag installs it with no build.

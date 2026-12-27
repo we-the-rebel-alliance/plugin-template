@@ -8,7 +8,7 @@ import type { HandlerRuntime } from "./index.ts"
 /** `list_channels`: the channels of one account, each `{ id, label }`. */
 export function listChannelsHandler(runtime: HandlerRuntime): MethodHandler {
   return {
-    description: "List the channels a person may confirm for the messages source.",
+    description: "Use before reading or sending to list the channels a person may confirm for the Example messages source. Pass account when several aliases exist; each option gives a channel id and label.",
     input: {
       type: "object",
       properties: { source: { type: "string", description: "The source to list channels for; only messages." } },

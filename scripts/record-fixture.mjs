@@ -47,7 +47,7 @@ const status = await run(runtime, "status", {})
 
 // The one action: a real `notify` write, previewed and then committed. The recorded preview is what a person sees, so
 // it carries the preview fields and not the private channel and words that the commit reads from the stored plan.
-const sendInput = { channel: "C1", text: "A message from the example plugin." }
+const sendInput = { channel: "C1", text: "A message from the fake provider." }
 const planned = await run(runtime, "plan_send", sendInput, account)
 const preview = {
   output: planned.output,

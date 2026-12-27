@@ -4,22 +4,26 @@
 
 | Layer | Files | Does |
 |---|---|---|
-| Entry | `src/index.ts` | `Plugin.define({ id, setup })`, `assertHost`, the skills, the account wiring and one `register` call |
+| Entry | `src/index.ts` | `createPlugin` around `Plugin.define({ id, setup })`, `assertHost`, the skills, the account wiring and one registered table |
 | Accounts | `src/accounts.ts` | one vendor MCP server per alias, through the contract's `accounts` module |
 | Manifest | `src/manifest.ts` | reads `package.json` `capabilities`, checks it with the contract's validator and reads the source's `maxBytes` |
 | Skills | `src/skills.ts` | reads every `skills/<name>/SKILL.md`, parses its YAML frontmatter (including `>` and `|` block scalars), checks it and registers it with `ctx.skill.transform` |
 | Handlers | `src/handlers/` | one handler per method: the input, the answer schema, the description and the work |
 | Provider | `src/provider/client.ts` | the fake MCP vendor: owners, channels, messages, pages, cursors and probes |
 
-The entry is deliberately thin. `assertHost` refuses a host outside the manifest's range before anything registers.
-`register` from the contract wires doors 1 to 3: one agent tool per method in the `example` namespace, the same tools in
-Code Mode, one RPC registration under `example`, the permission assertions on `<alias>:<operation>`, and the access rules
-inserted into every agent. This repository never calls `ctx.tool`, `ctx.rpc` or `ctx.permission` itself.
+The entry is deliberately thin. `assertHost` checks the required host APIs and returns the truthful tested or untested status before anything registers.
+`createPlugin` takes an optional host registration: the default entry uses public `register`, so a stock host without
+authenticated invocation metadata keeps protected RPC calls fail-closed, while a trusted host loader may pass
+`createHostRegistration({ authenticateInvocation })`. The contract registration wires doors 1 to 3: one agent tool per
+method in the `example` namespace, the same tools in Code Mode, one RPC registration under `example`, the permission
+assertions on `<alias>:<operation>`, and the access rules inserted into every agent. The manifest is version 2 and the
+action carries `effects: ["notify"]`; the commit method keeps its separate `effect: "ask"`. This repository never calls
+`ctx.tool`, `ctx.rpc` or `ctx.permission` itself.
 
 ## The call path
 
 1. OpenCode loads `dist/index.js` through the package's `./server` export and calls `setup(ctx)`.
-2. `assertHost` refuses an OpenCode release outside `>=2.5.1 <2.7.0`, unless `allowUntestedHost` is set.
+2. `assertHost` starts on every OpenCode release and reports an untested release through `hostTestStatus` and `status.host.note`; it refuses only a missing required API, naming it, and `allowUntestedHost` is ignored.
 3. The account wiring in `src/accounts.ts` adds one MCP server per alias through `ctx.mcp.transform`, named `example` or
    `example-<alias>`.
 4. `register` checks the handler table against `capabilities.methods`, resolves the accounts from the options,
@@ -27,7 +31,8 @@ inserted into every agent. This repository never calls `ctx.tool`, `ctx.rpc` or 
 5. `src/skills.ts` registers each `skills/<name>/SKILL.md` through `ctx.skill.transform`, because OpenCode does not
    discover a plugin's `skills/` directory on its own.
 6. A call resolves the account, validates the input against the handler's schema, asserts the method's operations,
-   runs the handler against the provider, checks the answer and maps a failure to the contract's error table.
+   runs the handler against the provider, checks the answer and maps a failure to the contract's error table. Tests use the pinned contract in `package.json`, and the generated cold copy supports both the pin and an exact
+   staged dependency input.
 
 ## The provider
 

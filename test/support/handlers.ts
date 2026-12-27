@@ -23,7 +23,7 @@ export function runtimeFor(options: Readonly<Record<string, unknown>> = OPTIONS,
   return {
     manifest,
     version,
-    hostVersion: "2.6.4",
+    hostVersion: "2.6.7",
     accounts: plan.value.accounts,
     maxBytes,
     provider: createProvider({ plugin: manifest.plugin.name, package: packageName }),
@@ -35,7 +35,7 @@ export function runtimeFor(options: Readonly<Record<string, unknown>> = OPTIONS,
 }
 
 /** One bus event a call emitted, as the test saw it. */
-export interface Emitted {
+interface Emitted {
   readonly event: string
   readonly data: unknown
 }
@@ -73,10 +73,10 @@ function callFor(account: string, unguardedAgents: UnguardedAgentsResult, option
 }
 
 /** Every method the handlers serve. */
-export type Method = "status" | "probe" | "events_list" | "list_channels" | "plan_send" | "send_message"
+type Method = "status" | "probe" | "events_list" | "list_channels" | "plan_send" | "send_message"
 
 /** What a commit and a bus test pass beyond the account and the agents. */
-export interface ExtraCall {
+interface ExtraCall {
   readonly plan?: unknown
   readonly bus?: Bus
 }

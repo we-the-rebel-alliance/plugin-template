@@ -1,37 +1,42 @@
 ---
 name: example
-description: >
-  Read the Example plugin's messages, pick an account and confirm channels. Use for the fake MCP provider's
-  message history, and to send one message after previewing it; the provider is fake, so nothing leaves the machine.
+description: >-
+  Use when asked to read, probe, list channels, check status or send a message through the fake Example plugin on
+  OpenCode 2.6.7; untested releases report untested status. Reads stay in confirmed channels; preview before send; nothing leaves the machine.
 ---
 
 # Example
 
-Use this plugin when a person wants to read the messages their provider's MCP server holds, or to send one message to
-one channel. The template's provider is fake: every owner, channel and message is invented, and the plugin is the
-starting point for a real connector.
+Use this skill for the fake Example plugin: read the messages its fake provider holds, inspect an account, list the
+channels a person may confirm, or preview and send one message. The provider is fake: every owner, channel and message
+is invented, the send stays in memory for the life of the process, and no network call leaves the machine. This beta
+targets OpenCode 2.6.7; `tested` stays empty until stock binary proof, so another release starts and reports untested
+status, and `allowUntestedHost` is reserved and ignored. Do not claim a live vendor connection or a tested host.
 
 ## Pick an account
 
-The plugin serves `work` and `personal`; with both configured, pass `account` on every call. Without an account the call
-is refused with `ACCOUNT_REQUIRED`. An alias the plugin does not serve is `ACCOUNT_UNKNOWN`; the next step lists the
+The plugin serves `default` when no accounts option is configured, and any aliases the options name; the fixture uses
+`work` and `personal`. With several aliases, pass `account` on every call that takes one. Without an account the call is
+refused with `ACCOUNT_REQUIRED`. An alias the plugin does not serve is `ACCOUNT_UNKNOWN`; the next step lists the
 aliases it does.
 
 ## Read
 
+- `tools.example.status` reports the plugin's version, OpenCode host, accounts and any next step. It needs no account,
+  reads no messages and keeps no credential.
 - `tools.example.probe` identifies one account and its scopes. It reads no messages.
-- `tools.example.events_list` lists messages oldest first for one account, within the channels the person confirmed.
-  Pass the `cursor` a page returned to read what follows it; a cursor from another account is `CURSOR_INVALID`.
 - `tools.example.list_channels` lists the channels a person may confirm for the source, and the channels a message can
   be sent to.
-- `tools.example.status` reports the plugin's version, host, accounts and any next step. It needs no account.
+- `tools.example.events_list` lists messages oldest first for one account, within the channels the person confirmed.
+  Omit `source` or pass `messages`. Pass the `cursor` a page returned to read what follows it; a cursor from another
+  account or scope is `CURSOR_INVALID`.
 
 ## Send one message
 
 Sending is a preview and then a commit, and the commit takes only the `planId` the preview answered.
 
 1. `tools.example.plan_send` previews the message: who it reaches, the exact words and the cost, with nothing posted.
-   Pass the channel id `list_channels` answered and the text.
+   Pass the channel id `tools.example.list_channels` answered and the text.
 2. Show the preview to the person.
 3. `tools.example.send_message` commits it with `{ planId }`, posts exactly the planned words and emits `changed`, so
    every app re-reads the feed. The answer names the message id the provider created.

@@ -54,14 +54,21 @@ import { extname, join } from "node:path"
 const name = process.env.PLUGIN_NAME
 const title = process.env.PLUGIN_TITLE
 const packageName = `@we-the-rebel-alliance/${name}-plugin`
+const currentVersion = JSON.parse(readFileSync("package.json", "utf8")).version
+const currentTag = `v${currentVersion}`
 
 const replacements = [
   ["Plugin Template", title],
   ["the plugin repositories that start from it", "the OpenCode hosts that install it"],
-  ["node scripts/check-copy.mjs", "npx --no-install plugin-kit check"],
-  ["A renamed copy passes the conformance gate", "The plugin passes the conformance gate"],
+  ["github:we-the-rebel-alliance/<name>-plugin#beta-v<version>", `github:we-the-rebel-alliance/${name}-plugin#${currentTag}`],
+  ["<name>-plugin-<version>", `${name}-plugin-${currentVersion}`],
+  ["<name>-plugin", `${name}-plugin`],
+  ["node scripts/check-cold-copy.mjs", "npx --no-install plugin-kit check"],
+  ["scripts/check-cold-copy.mjs", "plugin-kit check"],
+  ["A generated cold copy passes its gates", "The plugin passes its gates"],
+  ["the generated cold copy check", "the conformance checks"],
+  ["generated cold copy", "generated copy"],
   ["a copy's conformance", "conformance"],
-  ["github:we-the-rebel-alliance/<name>-plugin#v<version>", `github:we-the-rebel-alliance/${name}-plugin#v0.0.1`],
   ["# plugin-template", `# ${title}`],
   ["plugin-template", `${name}-plugin`],
   ["skills/<name>", `skills/${name}`],
@@ -88,6 +95,9 @@ const replacements = [
   ["`example`", `\`${name}\``],
   ["name: example", `name: ${name}`],
   ["source of example.", `source of ${name}.`],
+  ["UNAVAILABLE: example needs", `UNAVAILABLE: ${name} needs`],
+  ["target for example,", `target for ${name},`],
+  ["untested with example", `untested with ${name}`],
   ["Example", title],
   ["skills/example", `skills/${name}`],
 ]
@@ -119,11 +129,12 @@ function withoutTemplate(text) {
   next = next.replace(/^This repository is a template\.[^\n]*(?:\n(?!\n)[^\n]*)*\n\n/m, "")
   while (next.includes("## Working on the template")) next = withoutSection(next, "## Working on the template")
   while (next.includes("## Template")) next = withoutSection(next, "## Template")
+  while (next.includes("## The generated cold copy")) next = withoutSection(next, "## The generated cold copy")
   next = next.replace(/Copy it, run\s+`npm ci`,\s*then\s+`scripts\/new-plugin\.sh <name>`,\s*and replace the fake provider with the vendor's client\./g, "Replace the fake provider with the vendor's client.")
   next = next.replace(/; after `scripts\/new-plugin\.sh`, it runs for you when\s+the dependencies are installed\./g, ".")
   next = next.replace(/^scripts\/new-plugin\.sh .*\n/m, "")
-  next = next.replace(/^scripts\/check-copy\.mjs .*\n/m, "")
-  next = next.replace(/This template is the demonstration: it has no plugin of its own to install\. A copy installs from its own release tag:/g, "This plugin installs from its own release tag:")
+  next = next.replace(/^scripts\/check-cold-copy\.mjs .*\n/m, "")
+  next = next.replace(/This template is the demonstration: it has no plugin of its own to install\. A copy installs from its own published\s+beta tag:/g, "This plugin installs from its own published beta tag:")
   // A line wrap between the article and "template" must not hide the phrase from the replacements below.
   next = next.replace(/\b(The|the|This|this)[ \t]*\n[ \t]*(template)/g, "$1 $2")
   next = next.replace(/\bThe template's\b/g, "The plugin's")
@@ -138,7 +149,17 @@ function withoutTemplate(text) {
 }
 
 const skipDirs = new Set(["node_modules", "dist", ".git", "release"])
-const skipFiles = new Set(["package-lock.json", "scripts/new-plugin.sh", "scripts/check-copy.mjs"])
+// Canonical shared-contract files name other repositories (including the central template repository), so the rename
+// must neither rewrite them nor reject them as template prose. Generated copies keep them byte-for-byte.
+const skipFiles = new Set([
+  "package-lock.json",
+  "scripts/new-plugin.sh",
+  "scripts/check-cold-copy.mjs",
+  "scripts/staged-contract.mjs",
+  "test/fixtures/release-3a90d06-focused.json",
+  "test/unit/release-contract-vectors.test.ts",
+  "test/unit/staged-contract.test.ts",
+])
 const skipExtensions = new Set([".png", ".jpg", ".jpeg", ".gif", ".ico", ".webp", ".pdf", ".zip", ".gz", ".tgz", ".woff", ".woff2"])
 const files = []
 function walk(directory) {
@@ -216,7 +237,9 @@ fi
 # shellcheck disable=SC2016 # the pattern is a regex, and backticks are literal
 leftovers="$(grep -RInE \
   --exclude-dir=node_modules --exclude-dir=dist --exclude-dir=.git --exclude-dir=release \
-  --exclude=package-lock.json --exclude=new-plugin.sh --exclude=check-copy.mjs \
+  --exclude=package-lock.json --exclude=new-plugin.sh --exclude=check-cold-copy.mjs \
+  --exclude=staged-contract.mjs --exclude=release-3a90d06-focused.json \
+  --exclude=release-contract-vectors.test.ts --exclude=staged-contract.test.ts \
   'tools\.example\.|example\.(status|probe|list_channels|messages|users|channels|events_list)|example-(work|personal)|example-<alias>|"example"|`example`|skills/example|example\.test|files\.example\.com|source of example\.|\bExample\b|template' \
   . || true)"
 if [[ -n "$leftovers" ]]; then
@@ -231,15 +254,15 @@ if ! grep -q "\"name\": \"${package_name}\"" package.json; then
 fi
 
 rm -f -- "$script_path"
-rm -f scripts/check-copy.mjs
+rm -f scripts/check-cold-copy.mjs
 
 echo "new-plugin: ${package_name}, plugin id ${name}, title ${title}, skill skills/${name}"
-echo "new-plugin: removed scripts/new-plugin.sh, scripts/check-copy.mjs and the template-only sections."
+echo "new-plugin: removed scripts/new-plugin.sh, scripts/check-cold-copy.mjs and the template-only sections."
 if [[ "$bundled" == 1 ]]; then
   echo "new-plugin: commit dist/index.js with the rename; a tag installs it with no build."
 else
   echo "new-plugin: after npm run bundle, commit dist/index.js; a tag installs it with no build."
 fi
-echo "new-plugin: date CHANGELOG.md's first heading as '## 0.0.1 (YYYY-MM-DD)' when the first release is cut."
+echo "new-plugin: date CHANGELOG.md's first heading as '## 0.0.0-beta (YYYY-MM-DD)' when the first beta tag is cut."
 echo "new-plugin: review presentation.v1.json and replace the sample icons before release."
 echo "new-plugin: replace the copyright holder in LICENSE; adjust .github/CODEOWNERS only for the plugin's own teams."

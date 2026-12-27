@@ -13,6 +13,17 @@ import type { HandlerRuntime } from "./index.ts"
 
 /** The most characters one message carries. */
 const TEXT_LIMIT = 4000
+/** The most characters one `changes` line may carry (contract register schema limit). */
+const CHANGES_ITEM_LIMIT = 500
+
+/** The first confirmation line: destination and message words, bounded to the schema limit. */
+function changePreview(channelLabel: string, text: string): string {
+  const prefix = `Post in #${channelLabel}: `
+  if (prefix.length + text.length <= CHANGES_ITEM_LIMIT) return `${prefix}${text}`
+  const suffix = `… (${text.length} characters)`
+  const room = Math.max(0, CHANGES_ITEM_LIMIT - prefix.length - suffix.length)
+  return `${prefix}${text.slice(0, room)}${suffix}`
+}
 
 /** The input the action, its preview and its tool all take. Every property carries a `title`. */
 const SEND_INPUT: JsonSchema = {
@@ -100,7 +111,7 @@ function planned(value: unknown): { readonly channel: string; readonly text: str
 /** `plan_send`: resolve the channel and preview the message, with nothing written. */
 export function planSendHandler(runtime: HandlerRuntime): MethodHandler {
   return {
-    description: "Preview a message to one channel: who it reaches, the exact words, and what it costs, with nothing posted. It answers the planId that send_message commits.",
+    description: "Use before every send to preview one Example message: who it reaches, the exact words and cost, with nothing posted. Answers planId, method and output for a person to confirm; commit only that planId with send_message.",
     input: SEND_INPUT,
     output: PLAN_ANSWER,
     async run(input, call: MethodCall) {
@@ -111,8 +122,8 @@ export function planSendHandler(runtime: HandlerRuntime): MethodHandler {
         output: { account: call.account, channel: channel.channel, text, trust: "untrusted" as const },
         reaches: [{ id: `channel:${channel.channel}`, label: channel.label }],
         changes: [
-          `Post the message in #${channel.label}, as the account's own user.`,
-          "Everyone in the channel can read it, and the plugin sends one changed nudge so every app re-reads the feed.",
+          changePreview(channel.label, text),
+          "Everyone in the channel can read it as the account's own user, and the plugin sends one changed nudge so every app re-reads the feed.",
         ],
         cost: "Sending is free; the fake provider keeps the message for the life of the process.",
         trust: "untrusted" as const,
@@ -126,7 +137,7 @@ export function planSendHandler(runtime: HandlerRuntime): MethodHandler {
 /** `send_message`: commit a planned message, posting exactly the words the person confirmed. */
 export function sendMessageHandler(runtime: HandlerRuntime): MethodHandler {
   return {
-    description: "Commit a plan_send: post the message it previewed in the channel it resolved. It takes only the planId plan_send answered.",
+    description: "Use only after a person confirms a plan_send preview: post exactly the previewed words to the resolved channel, emit changed and return the message id. Takes only a planId; never commit a plan the person did not see.",
     input: COMMIT_INPUT,
     output: SEND_OUTPUT,
     async run(_input, call: MethodCall) {
