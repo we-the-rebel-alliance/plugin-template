@@ -30,7 +30,7 @@ asks every repository to state the same five lines; this page is the full versio
 
 - **Consumes:** from other repositories:
 
-  - `@we-the-rebel-alliance/plugin-contract` v0.0.0-beta.1, at commit `db6f0b6c3d407022e0ec8527df9063589a33fc10`. `package.json` pins the tag, and a `staged-dependency.v1` lock
+  - `@we-the-rebel-alliance/plugin-contract` v0.0.0-beta.2, at commit `e6eb2d0715665d27fbe5f921171c5de224d2c3bd`. `package.json` pins the tag, and a `staged-dependency.v1` lock
     and assets supplied outside the repository can also resolve it through `scripts/staged-contract.mjs`. It is a development dependency; the modules the plugin uses are
     bundled into `dist/index.js`, so an install needs no package from npm.
   - OpenCode's `@opencode/plugin` 2.6.7 host API and `@opencode/sdk` 2.6.7 for the host tests, pinned exactly in

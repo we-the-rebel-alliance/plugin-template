@@ -73,7 +73,7 @@ package is named for the template repository rather than for the example plugin.
   real service replaces `src/provider/` and lives in its own `<name>-plugin` repository.
 - **Publishes:** a GitHub Release for each release tag (`v<version>` matching `package.json`) with the packed plugin
   tarball (manifest capabilities version 2, on plugin-contract v2) and the release assets; nothing to npm.
-- **Consumes:** `@we-the-rebel-alliance/plugin-contract` v0.0.0-beta.1, at commit `db6f0b6c3d407022e0ec8527df9063589a33fc10`, pinned directly in `package.json`. OpenCode's
+- **Consumes:** `@we-the-rebel-alliance/plugin-contract` v0.0.0-beta.2, at commit `e6eb2d0715665d27fbe5f921171c5de224d2c3bd`, pinned directly in `package.json`. OpenCode's
   `@opencode/plugin` and `@opencode/sdk` 2.6.7 are pinned exactly in `devDependencies`. It has no runtime dependency:
   the contract modules are bundled into `dist/index.js`.
 - **Run by:** the plugin repositories that start from it; `deploy` does not run it.
