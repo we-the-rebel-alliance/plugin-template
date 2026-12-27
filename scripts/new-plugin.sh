@@ -72,6 +72,7 @@ const replacements = [
   ["# plugin-template", `# ${title}`],
   ["plugin-template", `${name}-plugin`],
   ["skills/<name>", `skills/${name}`],
+  ["plugin-data/<name>/", `plugin-data/${name}/`],
   ["mcp.example.test/example", `mcp.${name}.test/${name}`],
   ["example-work", `${name}-work`],
   ["example-personal", `${name}-personal`],
