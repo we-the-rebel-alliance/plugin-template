@@ -7,12 +7,12 @@ A release is an annotated `v<version>` tag, not an npm package. A consumer pins
 
 A new plugin prepares its release in one pull request, which carries:
 
-- the version in `package.json` and `package-lock.json` (for example, `0.0.0-beta`);
-- the `CHANGELOG.md` section, headed `## <version> (YYYY-MM-DD)`;
+- the version in `package.json` and `package-lock.json` (for example, `0.0.1`);
+- the `CHANGELOG.md` section, headed `## [<version>] - YYYY-MM-DD`;
 - a fresh `dist/index.js`, from `npm run bundle`;
 - `npm run docs`, if the manifest changed.
 
-An annotated `v<version>` tag on a green commit of `master` (for example, `v0.0.0-beta` for `0.0.0-beta`) starts
+An annotated `v<version>` tag on a green commit of `master` (for example, `v0.0.1` for `0.0.1`) starts
 `release.yml`. Never reuse or move a release tag.
 
 ## The release workflow

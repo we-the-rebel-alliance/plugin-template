@@ -4,7 +4,7 @@
 A conforming OpenCode plugin: one MCP account mechanism, one events source and a fake provider.
 </p>
 
-Example is a working beta OpenCode plugin on plugin-contract v2. It registers one MCP server per account alias, reads that
+Example is a working OpenCode plugin on plugin-contract v2. It registers one MCP server per account alias, reads that
 alias's messages through the vendor's MCP server, lists the channels a person may confirm, and answers status and probe
 without holding a credential. It sends one message, after a preview a person confirms.
 

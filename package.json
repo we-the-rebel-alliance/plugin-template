@@ -1,8 +1,8 @@
 {
   "name": "@we-the-rebel-alliance/plugin-template",
-  "version": "0.0.5",
+  "version": "0.0.6",
   "private": true,
-  "description": "A conforming beta OpenCode plugin on plugin-contract v2: accounts over MCP, a fake provider, an events source and docs",
+  "description": "A conforming OpenCode plugin on plugin-contract v2: accounts over MCP, a fake provider, an events source and docs",
   "license": "MIT",
   "type": "module",
   "repository": {
@@ -38,7 +38,7 @@
     "plugin": {
       "name": "example",
       "title": "Example",
-      "summary": "Use the fake Example plugin to check status, probe accounts, list channels, read messages and preview then send one message. Beta plugin targeting OpenCode 2.6.7; untested releases report untested status, and its in-memory provider makes no network call.",
+      "summary": "Use the fake Example plugin to check status, probe accounts, list channels, read messages and preview then send one message. Targets OpenCode 2.6.7; untested releases report untested status, and its in-memory provider makes no network call.",
       "vendor": {
         "id": "example",
         "name": "Example",
