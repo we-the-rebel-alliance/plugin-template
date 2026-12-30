@@ -11,7 +11,7 @@ This template is the demonstration: it has no plugin of its own to install. A co
 opencode plugin add github:we-the-rebel-alliance/<name>-plugin#v<version>
 ```
 
-For example, the first beta of a new plugin uses `v0.0.0-beta` for `0.0.0-beta`.
+For example, a new plugin's first release uses `v0.0.1` for `0.0.1`.
 
 The plugin targets OpenCode 2.6.7 and was not assigned a tested release in the manifest yet: `tested` stays empty
 until stock binary proof. Another release starts and reports untested status in `host.note`; only a missing required

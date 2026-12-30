@@ -1,5 +1,16 @@
 # Changelog
 
+## [0.0.6] - 2026-12-30
+
+- **Version:** bumps the template to `0.0.6` and replaces stale beta examples with plain `v0.0.1` and `0.0.1` release
+  examples across the README, installation and release docs.
+- **Manifest:** removes beta wording from `package.json` `description` and `capabilities.plugin.summary` and refreshes the
+  recorded conformance fixture.
+- **Docs:** removes stale beta phrasing from the docs site, contributing guide and test descriptions, and keeps the
+  canonical ten-section README order.
+- **Skill:** describes the allow-by-default `all` level accurately and names the `example.messages` source and
+  `example.messages.send` action.
+
 ## [0.0.5] - 2026-12-30
 
 - **Contract:** moves to `plugin-contract` v0.8.3, commit `cccf84a31421717b335bde9f7d06bf86e5a863ec`.

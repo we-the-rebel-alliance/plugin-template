@@ -4,7 +4,7 @@ What this repository is for, what it is not for, what it publishes, what it cons
 [repository style](https://github.com/we-the-rebel-alliance/principles/blob/master/how-we-work/repository-style.md#the-contract)
 asks every repository to state the same five lines; this page is the full version.
 
-- **For:** a conforming beta OpenCode plugin on plugin-contract v2, whose vendor holds the credentials in an MCP server.
+- **For:** a conforming OpenCode plugin on plugin-contract v2, whose vendor holds the credentials in an MCP server.
   It gives a new plugin the accounts mechanism, one events source, one declared action with its preview and commit, a
   fake provider, the host gate and the skills, so it begins from a working gate rather than an empty directory. Every
   answer is deterministic and the tests run with no network and no sign-in.

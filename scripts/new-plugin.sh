@@ -60,7 +60,7 @@ const currentTag = `v${currentVersion}`
 const replacements = [
   ["Plugin Template", title],
   ["the plugin repositories that start from it", "the OpenCode hosts that install it"],
-  ["github:we-the-rebel-alliance/<name>-plugin#beta-v<version>", `github:we-the-rebel-alliance/${name}-plugin#${currentTag}`],
+  ["github:we-the-rebel-alliance/<name>-plugin#v0.0.1", `github:we-the-rebel-alliance/${name}-plugin#${currentTag}`],
   ["<name>-plugin-<version>", `${name}-plugin-${currentVersion}`],
   ["<name>-plugin", `${name}-plugin`],
   ["node scripts/check-cold-copy.mjs", "npx --no-install plugin-kit check"],
@@ -135,7 +135,7 @@ function withoutTemplate(text) {
   next = next.replace(/; after `scripts\/new-plugin\.sh`, it runs for you when\s+the dependencies are installed\./g, ".")
   next = next.replace(/^scripts\/new-plugin\.sh .*\n/m, "")
   next = next.replace(/^scripts\/check-cold-copy\.mjs .*\n/m, "")
-  next = next.replace(/This template is the demonstration: it has no plugin of its own to install\. A copy installs from its own published\s+beta tag:/g, "This plugin installs from its own published beta tag:")
+  next = next.replace(/This template is the demonstration: it has no plugin of its own to install\. A copy installs from its own published release tag:/g, "This plugin installs from its own published release tag:")
   // A line wrap between the article and "template" must not hide the phrase from the replacements below.
   next = next.replace(/\b(The|the|This|this)[ \t]*\n[ \t]*(template)/g, "$1 $2")
   next = next.replace(/\bThe template's\b/g, "The plugin's")
@@ -264,6 +264,6 @@ if [[ "$bundled" == 1 ]]; then
 else
   echo "new-plugin: after npm run bundle, commit dist/index.js; a tag installs it with no build."
 fi
-echo "new-plugin: date CHANGELOG.md's first heading as '## 0.0.0-beta (YYYY-MM-DD)' when the first beta tag is cut."
+echo "new-plugin: date CHANGELOG.md's first heading as '## [0.0.1] - YYYY-MM-DD' when the first tag is cut."
 echo "new-plugin: review presentation.v1.json and replace the sample icons before release."
 echo "new-plugin: replace the copyright holder in LICENSE; adjust .github/CODEOWNERS only for the plugin's own teams."

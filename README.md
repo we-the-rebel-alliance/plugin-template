@@ -36,7 +36,7 @@ plugin-contract · plugin-kit T0/T1 · reusable CI · OpenMono docs
 
 <!-- header:end -->
 
-Example is a conforming beta OpenCode plugin on [plugin-contract](https://github.com/we-the-rebel-alliance/plugin-contract)
+Example is a conforming OpenCode plugin on [plugin-contract](https://github.com/we-the-rebel-alliance/plugin-contract)
 v2: it reads one account's messages through an MCP server that holds the credentials, reports status and probe answers,
 and sends one message after a preview a person confirms. Every answer comes from a deterministic fake provider, so its
 tests and its conformance fixture run with no network and no sign-in.
@@ -67,7 +67,7 @@ package is named for the template repository rather than for the example plugin.
 
 ## Contract
 
-- **For:** a conforming beta OpenCode plugin on plugin-contract v2, whose vendor holds the credentials in an MCP server:
+- **For:** a conforming OpenCode plugin on plugin-contract v2, whose vendor holds the credentials in an MCP server:
   one account per alias, one events source and one write.
 - **Not for:** a real vendor integration as shipped: the provider is fake and every answer is invented. A plugin for a
   real service replaces `src/provider/` and lives in its own `<name>-plugin` repository.
@@ -85,11 +85,11 @@ package is named for the template repository rather than for the example plugin.
 - **No runtime dependency.** The contract is bundled into the committed `dist/index.js`, so an install builds nothing.
 - **No credential in the plugin.** The vendor's MCP server holds it, and OpenCode keys OAuth per server.
 - **Three access levels.** `all`, `ask-changes` and `read-only`, wired through the contract. Under `all` every
-  non-denied method runs without a forced prompt, `ask-changes` asks before the one write and `read-only` refuses it;
-  manifest `effect: "deny"` and explicit OpenCode ask and deny rules always apply.
+  non-denied method evaluates to `allow` with no forced prompt, `ask-changes` forces a fresh ask before the one write and
+  `read-only` denies it; manifest `effect: "deny"` and explicit OpenCode ask and deny rules always apply.
 - **Untrusted by default.** Every answer is `trust: "untrusted"`, and the provider screens secrets and instruction-shaped
   text before it delivers an event.
-- **A truthful beta host gate.** `assertHost` checks the required host APIs and starts on any OpenCode release. OpenCode 2.6.7 is the target and `tested` stays empty until stock binary proof, so status reports an untested release in `host.note`; only a missing required API is refused, with its name. `allowUntestedHost` is reserved and ignored.
+- **A truthful host gate.** `assertHost` checks the required host APIs and starts on any OpenCode release. OpenCode 2.6.7 is the target and `tested` stays empty until stock binary proof, so status reports an untested release in `host.note`; only a missing required API is refused, with its name. `allowUntestedHost` is reserved and ignored.
 - **Generated docs.** The capability and error tables in this README come from `package.json` `capabilities`.
 - **One recorded fixture.** The conformance answers replay through the handlers, so an answer cannot drift.
 
@@ -99,7 +99,7 @@ This template is the demonstration: it has no plugin of its own to install. A co
 release tag:
 
 ```sh
-opencode plugin add github:we-the-rebel-alliance/<name>-plugin#v0.0.0-beta
+opencode plugin add github:we-the-rebel-alliance/<name>-plugin#v0.0.1
 ```
 
 To try a copy before its first tag, run `npm run bundle`, then name its folder in the `opencode.json` of a project
@@ -228,7 +228,7 @@ python3 -m venv .venv
 ## Release
 
 A release is an annotated `v<version>` tag on a green commit of `master`, matching `package.json` (for example,
-`v0.0.0-beta` for `0.0.0-beta`). A new plugin enables its release workflow
+`v0.0.1` for `0.0.1`). A new plugin enables its release workflow
 and pushes `v<version>` to publish its GitHub Release. Releases are not published to npm; a consumer pins
 `github:<owner>/<name>-plugin#v<version>`. The steps are in
 [release](https://we-the-rebel-alliance.github.io/plugin-template/development/release/).

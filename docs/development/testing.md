@@ -14,7 +14,7 @@ npm test
 
 The staged lock and assets are explicit external inputs; never commit them. `scripts/bootstrap-ci.mjs` verifies both
 nonempty inputs before any install, runs `npm ci --ignore-scripts`, and extracts only the verified tarball; add
-`--offline` with a warmed npm cache. `package.json` pins the contract beta tag, so a clean checkout installs it through
+`--offline` with a warmed npm cache. `package.json` pins the contract tag, so a clean checkout installs it through
 `npm ci` as well. `npm test` runs the presentation pack check and every file under `test/` with Node's own
 test runner. `npm run check` adds lint, typecheck, the bundle, the pack check, the docs check and the generated cold
 copy check.
@@ -56,7 +56,7 @@ runs the same vector suite without an environment path in local and CI runs.
 `PLUGIN_CONTRACT_STAGED_LOCK` and `PLUGIN_CONTRACT_STAGED_ASSETS`, or pass `--staged-lock` and `--staged-assets`. It
 copies the repository without `node_modules`, installs the development tools cold, generates
 `@we-the-rebel-alliance/acme-plugin` with `scripts/new-plugin.sh acme`, then copies the generated tree cold and checks
-it. The generated tree is installed from the pinned contract beta tag; when an explicit staged input is supplied, a
+it. The generated tree is installed from the pinned contract tag; when an explicit staged input is supplied, a
 separate copy is installed from the verified staged bytes. Both paths
 check the generated lock, version, release tag docs, packaged files, skill and host checks. The script refuses a
 stale digest, a v1 manifest and the deleted legacy contract pin.

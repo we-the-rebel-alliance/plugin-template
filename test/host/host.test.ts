@@ -5,7 +5,7 @@ import { manifest } from "../../src/manifest.ts"
 
 const context = (version: string, options: Readonly<Record<string, unknown>> = {}) => ({ app: { version }, options })
 
-test("the exact beta host starts", () => {
+test("the exact host starts", () => {
   const status = assertHost(context("2.6.7"), manifest)
   assert.equal(status.version, "2.6.7")
   assert.equal(status.tested, false)

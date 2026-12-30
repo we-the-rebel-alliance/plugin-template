@@ -1,6 +1,6 @@
 # Contributing
 
-This repository is an OpenCode plugin on [plugin-contract](https://github.com/we-the-rebel-alliance/plugin-contract) v2 beta.
+This repository is an OpenCode plugin on [plugin-contract](https://github.com/we-the-rebel-alliance/plugin-contract) v2.
 The contract is
 [docs/reference/contract.md](https://github.com/we-the-rebel-alliance/plugin-contract/blob/master/docs/reference/contract.md),
 the bar for every plugin repository is
@@ -21,7 +21,7 @@ npm run check
 The staged lock and assets are explicit external inputs in the shared `staged-dependency.v1` format and are never
 committed. `node scripts/bootstrap-ci.mjs` verifies both nonempty inputs before any install, runs
 `npm ci --ignore-scripts`, and extracts only the verified tarball without running package or caller code; add
-`--offline` when the npm cache is warmed. `package.json` pins the contract beta tag, and the staged inputs remain an
+`--offline` when the npm cache is warmed. `package.json` pins the contract tag, and the staged inputs remain an
 alternative for an exact off-pin release. `npm run check` runs the whole gate:
 
 | Step | What it proves |
@@ -117,8 +117,8 @@ npx plugin-kit record --account personal
 
 Releases are tags, not npm packages. A new plugin prepares a release in one pull request: the version in `package.json`
 and `package-lock.json`, the `CHANGELOG.md` section, and `npx plugin-kit docs` if the manifest changed. Pushing an
-annotated `v<version>` tag on a green commit of `master` starts `release.yml` (for example, `v0.0.0-beta` for
-`0.0.0-beta`). Never reuse a release tag.
+annotated `v<version>` tag on a green commit of `master` starts `release.yml` (for example, `v0.0.1` for
+`0.0.1`). Never reuse a release tag.
 
 ## Template
 

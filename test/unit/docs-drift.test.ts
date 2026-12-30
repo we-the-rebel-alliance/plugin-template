@@ -30,7 +30,7 @@ interface Manifest {
 
 const manifest = JSON.parse(read("package.json")) as Manifest
 
-test("the manifest names the exact beta host and the pinned host packages, and no page names an older host", () => {
+test("the manifest names the exact host and the pinned host packages, and no page names an older host", () => {
   const host = manifest.capabilities?.plugin?.host
   assert.equal(host?.opencode, "2.6.7", "package.json capabilities.plugin.host.opencode must be exactly 2.6.7")
   assert.deepEqual(host?.tested, [], "tested stays empty until stock binary proof")
@@ -46,7 +46,7 @@ test("the manifest names the exact beta host and the pinned host packages, and n
     const text = read(page)
     for (const shape of shapes) {
       for (const match of text.matchAll(shape)) {
-        assert.equal(match[1], "2.6.7", `${page} names OpenCode ${match[1]}, not the exact beta host 2.6.7`)
+        assert.equal(match[1], "2.6.7", `${page} names OpenCode ${match[1]}, not the exact host 2.6.7`)
       }
     }
     for (const older of ["2.6.6", "2.6.4", "2.5.1", "2.7.0"]) {
@@ -55,7 +55,7 @@ test("the manifest names the exact beta host and the pinned host packages, and n
   }
 })
 
-test("the deleted contract pin is absent, and any production pin is an exact beta tag with a full commit", () => {
+test("the deleted contract pin is absent, and any production pin is an exact version tag with a full commit", () => {
   const legacyCommit = "2b82d278d07186852382fba26b51f974f3529466"
   const manifestText = read("package.json")
   const lockText = read("package-lock.json")

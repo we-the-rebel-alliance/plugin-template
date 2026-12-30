@@ -20,7 +20,7 @@ succeed, so a red `docs` job fails the required check and not only a side workfl
 `merge_group`, so a merge queue waits for the same gate, and its concurrency group cancels a superseded pull request
 run but never a push to `master`.
 
-`package.json` pins the contract beta tag, so `bootstrap-ci.mjs` installs it with `npm ci --ignore-scripts` on a clean
+`package.json` pins the contract tag, so `bootstrap-ci.mjs` installs it with `npm ci --ignore-scripts` on a clean
 checkout. The `check` job can also verify explicit staged inputs named by the repository variables
 `PLUGIN_CONTRACT_STAGED_LOCK` and `PLUGIN_CONTRACT_STAGED_ASSETS`; explicit staged inputs require both paths, and empty
 or whitespace-only values count as absent. The bootstrap verifies the lock and assets before installing

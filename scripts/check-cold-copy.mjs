@@ -102,7 +102,7 @@ function checkGeneratedMetadata(copy) {
   assert.equal(presentation.provider.id, "acme")
   assert.ok(existsSync(join(copy, "skills", "acme", "SKILL.md")), "the generated package ships no acme skill")
   assert.ok(existsSync(join(copy, "docs", "development", "release.md")))
-  assert.match(readFileSync(join(copy, "docs", "development", "release.md"), "utf8"), /v0\.0\.0-beta/)
+  assert.match(readFileSync(join(copy, "docs", "development", "release.md"), "utf8"), /v0\.0\.1/)
 
   const lock = JSON.parse(readFileSync(join(copy, "package-lock.json"), "utf8"))
   assert.equal(lock.name, pkg.name)
