@@ -40,7 +40,7 @@ jobs:
     name: release
     permissions:
       contents: write
-    uses: we-the-rebel-alliance/.github/.github/workflows/reusable-plugin-release.yml@b05dc2ef3d171ecce412b4bae157f82f879744ac
+    uses: we-the-rebel-alliance/.github/.github/workflows/reusable-plugin-release.yml@676c58ee37ae4d3661ffca68150f37bfe84adabc
     with:
       runner: boxd-public
 ```
