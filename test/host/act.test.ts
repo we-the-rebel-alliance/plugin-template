@@ -17,7 +17,7 @@ import { tmpdir } from "node:os"
 import { join } from "node:path"
 import { test } from "node:test"
 import { fileURLToPath } from "node:url"
-import type { AgentLike, PermissionRule } from "@we-the-rebel-alliance/plugin-contract/access"
+import { effectFor, effectForMethod, evaluate, type AgentLike, type PermissionRule } from "@we-the-rebel-alliance/plugin-contract/access"
 import { act, type ActHost } from "@we-the-rebel-alliance/plugin-contract/act"
 import { accountsOf } from "@we-the-rebel-alliance/plugin-contract/accounts"
 import { signGrant } from "@we-the-rebel-alliance/plugin-contract/grant"
@@ -51,16 +51,16 @@ interface Doors {
 }
 
 /** A context whose doors record what `register` installs and answer a call the way the host does. */
-function doors(): Doors {
+function doors(options: Readonly<Record<string, unknown>> = OPTIONS, sessionRules: readonly PermissionRule[] = [ALLOW]): Doors {
   const agents: { id: string; permissions: PermissionRule[] }[] = [{ id: "build", permissions: [] }]
-  const sessions = new Map<string, PermissionRule[]>([["ses_test", [ALLOW]]])
+  const sessions = new Map<string, PermissionRule[]>([["ses_test", [...sessionRules]]])
   const tools = new Map<string, (input: unknown, call?: unknown) => Promise<unknown>>()
   const asks: Array<Readonly<Record<string, unknown>>> = []
   let rpc: { methods: Record<string, { input: unknown; handler: (raw: unknown, call: unknown) => Promise<unknown> }> } | undefined
   let namespace = ""
 
   const context = {
-    options: OPTIONS,
+    options,
     agent: {
       async list() {
         return { data: agents as readonly AgentLike[] }
@@ -296,8 +296,71 @@ test("act previews, confirms and commits the action through the real register, a
   }
 })
 
-test("a forced RPC question carries required metadata and no save", async () => {
+test("the access policy is allow-by-default, asks under ask-changes, denies under read-only, and deny always applies", () => {
+  assert.equal(effectForMethod(manifest, "send_message", "all"), "allow")
+  assert.equal(effectForMethod(manifest, "send_message", "ask-changes"), "ask")
+  assert.equal(effectForMethod(manifest, "send_message", "read-only"), "deny")
+  assert.equal(effectFor({ class: "send", effect: "deny" }, "all"), "deny")
+  assert.equal(effectFor({ class: "send", effect: "deny" }, "ask-changes"), "deny")
+  assert.equal(effectFor({ class: "send", effect: "deny" }, "read-only"), "deny")
+  assert.equal(evaluate([ALLOW, { action: "example.send_message", resource: "*", effect: "ask" }], "example.send_message", "*"), "ask")
+  assert.equal(evaluate([ALLOW, { action: "example.send_message", resource: "*", effect: "deny" }], "example.send_message", "*"), "deny")
+})
+
+test("access all allows a commit without a forced prompt", async () => {
+  const directory = mkdtempSync(join(tmpdir(), "plugin-access-all-"))
   const { ctx, asks, call } = doors()
+  const registration = await register(ctx, manifest, handlers(), { execution: { path: join(directory, "execution.sqlite") } })
+  try {
+    const planned = (await call("ses_test", "plan_send", { channel: "C1", text: "An allow-by-default commit.", account: "work" })) as { readonly planId?: string }
+    assert.equal(typeof planned.planId, "string")
+    const committed = (await call("ses_test", "send_message", { planId: planned.planId })) as { readonly output?: { readonly text?: string } }
+    assert.equal(committed.output?.text, "An allow-by-default commit.")
+    const asked = asks.filter((entry) => entry.action === "example.send_message")
+    assert.equal(asked.some((entry) => (entry.metadata as { readonly required?: unknown } | undefined)?.required === true), false, "access all forced a prompt")
+    for (const entry of asked) assert.equal(entry.save, undefined)
+  } finally {
+    await registration.dispose()
+    rmSync(directory, { recursive: true, force: true })
+  }
+})
+
+test("access read-only refuses a mutating method", async () => {
+  const { ctx, call } = doors({ ...OPTIONS, access: "read-only" })
+  const trusted = trustedHost(CONSUMER)
+  const registration = await trusted.registration.register(ctx, manifest, handlers())
+  try {
+    const planned = (await call("ses_test", "plan_send", { channel: "C1", text: "A read-only refusal.", account: "work" })) as { readonly planId?: string }
+    assert.equal(typeof planned.planId, "string")
+    await assert.rejects(
+      () => call("ses_test", "send_message", { planId: planned.planId }),
+      (error: unknown) => (error as { readonly data?: { readonly code?: string } }).data?.code === "PERMISSION_DENIED",
+    )
+  } finally {
+    await registration.dispose()
+    trusted.close()
+  }
+})
+
+test("an explicit session deny rule applies under access all", async () => {
+  const { ctx, call } = doors(OPTIONS, [ALLOW, { action: "example.send_message", resource: "*", effect: "deny" }])
+  const trusted = trustedHost(CONSUMER)
+  const registration = await trusted.registration.register(ctx, manifest, handlers())
+  try {
+    const planned = (await call("ses_test", "plan_send", { channel: "C1", text: "A denied commit.", account: "work" })) as { readonly planId?: string }
+    assert.equal(typeof planned.planId, "string")
+    await assert.rejects(
+      () => call("ses_test", "send_message", { planId: planned.planId }),
+      (error: unknown) => (error as { readonly data?: { readonly code?: string } }).data?.code === "PERMISSION_DENIED",
+    )
+  } finally {
+    await registration.dispose()
+    trusted.close()
+  }
+})
+
+test("an ask-changes RPC question carries required metadata and no save", async () => {
+  const { ctx, asks, call } = doors({ ...OPTIONS, access: "ask-changes" })
   const trusted = trustedHost(CONSUMER)
   const registration = await trusted.registration.register(ctx, manifest, handlers())
   try {
@@ -321,9 +384,9 @@ test("a forced RPC question carries required metadata and no save", async () => 
   }
 })
 
-test("an unhosted commit asks through permission.assert and journals its plan locally without claims", async () => {
+test("under ask-changes an unhosted commit asks through permission.assert and journals its plan locally without claims", async () => {
   const directory = mkdtempSync(join(tmpdir(), "plugin-unhosted-"))
-  const { ctx, asks, call } = doors()
+  const { ctx, asks, call } = doors({ ...OPTIONS, access: "ask-changes" })
   const registration = await register(ctx, manifest, handlers(), { execution: { path: join(directory, "execution.sqlite") } })
   try {
     const planned = (await call("ses_test", "plan_send", { channel: "C1", text: "An unhosted commit.", account: "work" })) as { readonly planId?: string }

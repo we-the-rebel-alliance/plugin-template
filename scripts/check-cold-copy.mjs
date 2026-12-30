@@ -70,9 +70,10 @@ function checkCanonicalPreserved(source, copy) {
 }
 
 function checkGeneratedMetadata(copy) {
+  const rootPkg = JSON.parse(readFileSync(join(root, "package.json"), "utf8"))
   const pkg = JSON.parse(readFileSync(join(copy, "package.json"), "utf8"))
   assert.equal(pkg.name, "@we-the-rebel-alliance/acme-plugin")
-  assert.equal(pkg.version, "0.0.0-beta")
+  assert.equal(pkg.version, rootPkg.version)
   assert.equal(pkg.private, true)
   assert.equal(pkg.capabilities?.version, 2)
   assert.equal(pkg.capabilities?.plugin?.name, "acme")

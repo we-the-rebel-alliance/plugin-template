@@ -46,8 +46,10 @@ Every method, source, action and bus event the manifest declares.
   operations, free cost and 64 KB per answer. Its URLs are on `files.example.com`.
 - **One action and one bus event.** `example.messages.send` is the write with title Send message, a description,
   `reversible: false` and `effects: ["notify"]`. `plan_send` previews `output`, `reaches`, `changes`, `cost` and
-  `trust`, and `send_message` receives `call.plan`, posts exactly the previewed words and emits `changed`. The method
-  declares its separate `effect: "ask"`, so a person confirms it under `access: all` and `ask-changes`. The action's
+  `trust`, and `send_message` receives `call.plan`, posts exactly the previewed words and emits `changed`. Under
+  `access: "all"` every non-denied method runs without a forced prompt, `access: "ask-changes"` forces a fresh ask
+  before the commit and `access: "read-only"` refuses it; manifest `effect: "deny"` and explicit OpenCode ask and deny
+  rules always apply. The action's
   input schema gives every property a `title`, so a host can render the preview and the commit form without knowing the
   plugin. A commit answers the action's `output` and `trust`, which is the pair `act` checks.
 - **The action's words are untrusted data.** The message text is what a person passed; the provider's own events are

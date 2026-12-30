@@ -50,14 +50,14 @@ created and the words it posted. It emits `changed` so every app re-reads the fe
 
 - `PLAN_INVALID`: the plan is missing, or it is not one `plan_send` wrote. The next step is to plan the message again.
 - `PLAN_USED`: the plan was already committed. Plan again; a plan is spent once.
-- `PERMISSION_DENIED`: the person's `access` is `read-only`, or the call has no OpenCode ask and no action grant.
+- `PERMISSION_DENIED`: the person's `access` is `read-only`, the person declined an ask, or an explicit deny rule applies.
 - `INPUT_INVALID`: the preview's channel is not one the account has, or the text is empty or over 4,000 characters.
 
 ## Under an ask
 
-`send_message` declares `effect: "ask"`, so the host asks before the commit under `access: "all"` as well as under
-`access: "ask-changes"`: the manifest narrows the level, and a level never widens it. The action also declares
-`title: "Send message"`, a description, `reversible: false` and `effects: ["notify"]`. The plan is what the person sees,
-and the commit runs only after the ask is answered, or with a host-signed grant for that plan. Under the `read-only`
-level the commit is refused with `PERMISSION_DENIED`. A commit that reaches the plugin with neither an answered
-ask nor a valid grant is refused, so the words that post are always words a person saw.
+Under the default `access: "all"` the commit runs without a forced prompt unless an explicit OpenCode `ask` rule
+applies. Under `access: "ask-changes"` the host forces a fresh ask before the commit, with `metadata.required: true` and
+no `save`. Under `access: "read-only"` the commit is refused with `PERMISSION_DENIED`. Manifest `effect: "deny"` and
+explicit OpenCode `ask` and `deny` rules always apply. The action also declares `title: "Send message"`, a description,
+`reversible: false` and `effects: ["notify"]`. The plan is what the person sees, and the commit runs after the ask is
+answered or with a host-signed grant for that plan. The words that post are always words a person saw.

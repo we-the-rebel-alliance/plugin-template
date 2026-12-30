@@ -35,9 +35,11 @@ string, a token or a credential.
 The one write follows the contract's plan flow: `plan_send` previews `output`, `reaches`, `changes`, `cost` and
 `trust`, then `send_message` receives the stored plan as `call.plan`, posts only the words the person saw and emits
 `changed`. The action is declared in `capabilities.actions` with `title`, `description`, `reversible: false` and
-`effects: ["notify"]`; the method keeps `effect: "ask"`, and a call runs under either an OpenCode permission ask or a
-host-signed action grant verified by the contract's `grant` module. A non-read method over RPC that has neither is
-refused with `PERMISSION_DENIED`.
+`effects: ["notify"]`. Under `access: "all"` the commit runs without a forced prompt unless an explicit OpenCode rule
+asks; under `access: "ask-changes"` it forces a fresh ask with `metadata.required: true` and no `save`; under
+`access: "read-only"` it is refused with `PERMISSION_DENIED`. A host-signed action grant verified by the contract's
+`grant` module can confirm the commit. Manifest `effect: "deny"` and explicit OpenCode `ask` and `deny` rules always
+apply.
 
 `register` keeps each preview and its result in `opencode/plugin-data/<name>/execution.sqlite` inside the person's data
 folder (`$XDG_DATA_HOME`, otherwise `~/.local/share`), readable only by that account. It holds the whole preview, with

@@ -1,11 +1,18 @@
 # Changelog
 
-## Unreleased
+## [0.0.5] - 2026-12-30
 
-- **Contract:** moves to `plugin-contract` v0.0.0-beta.2, commit `e6eb2d0715665d27fbe5f921171c5de224d2c3bd`.
+- **Contract:** moves to `plugin-contract` v0.8.3, commit `cccf84a31421717b335bde9f7d06bf86e5a863ec`.
+- **Permissions:** under `access: "all"` every non-denied method runs without a forced prompt, under `access:
+  "ask-changes"` mutating methods force fresh asks with `metadata.required: true` and no save, and under `access:
+  "read-only"` mutating methods are denied. Manifest `effect: "deny"` and explicit OpenCode ask and deny rules always
+  apply.
+- **Release docs:** pins the shared plugin release workflow to commit `b05dc2ef3d171ecce412b4bae157f82f879744ac`.
 - **Storage of previews:** the content of a preview is deleted from the local file when its commit ends, or at the next
   preview or start after its 15 minutes if nobody commits it. The answer of a successful commit stays for at least seven
   days, so a repeated commit gets the same answer and nothing runs twice.
+
+## Unreleased
 
 ## 0.0.0-beta (2026-12-27)
 

@@ -73,7 +73,7 @@ package is named for the template repository rather than for the example plugin.
   real service replaces `src/provider/` and lives in its own `<name>-plugin` repository.
 - **Publishes:** a GitHub Release for each release tag (`v<version>` matching `package.json`) with the packed plugin
   tarball (manifest capabilities version 2, on plugin-contract v2) and the release assets; nothing to npm.
-- **Consumes:** `@we-the-rebel-alliance/plugin-contract` v0.0.0-beta.2, at commit `e6eb2d0715665d27fbe5f921171c5de224d2c3bd`, pinned directly in `package.json`. OpenCode's
+- **Consumes:** `@we-the-rebel-alliance/plugin-contract` v0.8.3, at commit `cccf84a31421717b335bde9f7d06bf86e5a863ec`, pinned directly in `package.json`. OpenCode's
   `@opencode/plugin` and `@opencode/sdk` 2.6.7 are pinned exactly in `devDependencies`. It has no runtime dependency:
   the contract modules are bundled into `dist/index.js`.
 - **Run by:** the plugin repositories that start from it; `deploy` does not run it.
@@ -84,8 +84,9 @@ package is named for the template repository rather than for the example plugin.
   without loading the server and apply their own branding.
 - **No runtime dependency.** The contract is bundled into the committed `dist/index.js`, so an install builds nothing.
 - **No credential in the plugin.** The vendor's MCP server holds it, and OpenCode keys OAuth per server.
-- **Three access levels.** `all`, `ask-changes` and `read-only`, wired through the contract. The one write declares
-  `effect: "ask"`, so a person confirms it under `all` and under `ask-changes`; `read-only` refuses it.
+- **Three access levels.** `all`, `ask-changes` and `read-only`, wired through the contract. Under `all` every
+  non-denied method runs without a forced prompt, `ask-changes` asks before the one write and `read-only` refuses it;
+  manifest `effect: "deny"` and explicit OpenCode ask and deny rules always apply.
 - **Untrusted by default.** Every answer is `trust: "untrusted"`, and the provider screens secrets and instruction-shaped
   text before it delivers an event.
 - **A truthful beta host gate.** `assertHost` checks the required host APIs and starts on any OpenCode release. OpenCode 2.6.7 is the target and `tested` stays empty until stock binary proof, so status reports an untested release in `host.note`; only a missing required API is refused, with its name. `allowUntestedHost` is reserved and ignored.
@@ -182,6 +183,7 @@ the first page and previews a message.
 | `TOO_LARGE` | the answer is larger than the source's maxBytes |
 | `INPUT_INVALID` | the input does not match the method's schema |
 | `SOURCE_UNKNOWN` | the plugin declares no such source |
+| `NOT_FOUND` | the requested item does not exist |
 | `SCHEMA_VIOLATION` | an answer does not keep the contract's shape |
 | `PERMISSION_DENIED` | the person's grant does not cover the call, or the person declined the change |
 | `PLAN_INVALID` | the plan is missing, or belongs to another method |

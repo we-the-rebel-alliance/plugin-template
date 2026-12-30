@@ -23,7 +23,7 @@ The options and their defaults, generated from `capabilities.options`.
 }
 ```
 
-- `access` is the ceiling. `all` runs every method, `ask-changes` asks before a non-read and `read-only` refuses one.
+- `access` is the ceiling. `all` runs every method without a forced prompt, `ask-changes` forces a fresh ask before a non-read and `read-only` refuses one. Manifest `effect: "deny"` and explicit OpenCode ask and deny rules always apply.
 - `accounts` is one profile per alias. A profile's `region` is a placeholder the fake provider ignores; a real plugin
   declares the fields its vendor needs.
 - `allowUntestedHost` is accepted and has no effect. The plugin starts on other OpenCode versions, and `status` reports
