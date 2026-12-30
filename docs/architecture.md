@@ -17,7 +17,8 @@ authenticated invocation metadata keeps protected RPC calls fail-closed, while a
 `createHostRegistration({ authenticateInvocation })`. The contract registration wires doors 1 to 3: one agent tool per
 method in the `example` namespace, the same tools in Code Mode, one RPC registration under `example`, the permission
 assertions on `<alias>:<operation>`, and the access rules inserted into every agent. The manifest is version 2 and the
-action carries `effects: ["notify"]`; the commit method keeps its separate `effect: "ask"`. This repository never calls
+action carries `effects: ["notify"]`; permission effects follow the allow-by-default `access` policy, where manifest
+`effect: "deny"` and explicit OpenCode ask and deny rules always apply. This repository never calls
 `ctx.tool`, `ctx.rpc` or `ctx.permission` itself.
 
 ## The call path

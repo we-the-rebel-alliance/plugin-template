@@ -46,9 +46,9 @@ preview showed.
 
 ## Access
 
-`all` runs every read, and asks before the one write: `send_message` declares `effect: "ask"`, so a person confirms it
-at every level. `ask-changes` asks the same way. `read-only` refuses the write with `PERMISSION_DENIED` and still runs
-every read.
+`all` runs every read and the one write without a forced prompt unless an explicit OpenCode rule asks or denies.
+`ask-changes` forces a fresh ask before the write. `read-only` refuses the write with `PERMISSION_DENIED` and still runs
+every read. Manifest `effect: "deny"` and explicit OpenCode ask and deny rules always apply.
 
 ## Errors
 
